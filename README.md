@@ -1,5 +1,7 @@
 # Mapa de errores M1
 
+[![CI](https://github.com/PatricioFigueroa/mapa-errores-m1/actions/workflows/ci.yml/badge.svg)](https://github.com/PatricioFigueroa/mapa-errores-m1/actions/workflows/ci.yml)
+
 **Work in progress.** A tool that explains *why* a multiple-choice math answer is wrong, not just *that* it is wrong.
 
 Every wrong option in a well-written math question encodes a specific misconception: picking $\frac{2}{5}$ for $\frac{1}{2}+\frac{1}{3}$ means "adds numerators and denominators separately". This project trains a small retrieval model to map each wrong option to the misconception most likely behind it, and builds two faces on top of it, in Spanish, for the Chilean university admission test (PAES M1):
