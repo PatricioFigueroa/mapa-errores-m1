@@ -5,9 +5,14 @@ from pathlib import Path
 
 
 def main() -> None:
-    credentials = Path.home() / ".kaggle" / "kaggle.json"
-    if not (os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY")) and not credentials.is_file():
-        raise SystemExit("Kaggle credentials missing: set KAGGLE_USERNAME and KAGGLE_KEY or provide ~/.kaggle/kaggle.json")
+    kaggle_dir = Path.home() / ".kaggle"
+    has_token = os.environ.get("KAGGLE_API_TOKEN") or (kaggle_dir / "access_token").is_file()
+    has_legacy = (os.environ.get("KAGGLE_USERNAME") and os.environ.get("KAGGLE_KEY")) or (kaggle_dir / "kaggle.json").is_file()
+    if not (has_token or has_legacy):
+        raise SystemExit(
+            "Kaggle credentials missing: save the API token from https://www.kaggle.com/settings/api "
+            "to ~/.kaggle/access_token (or set KAGGLE_API_TOKEN), or provide a legacy ~/.kaggle/kaggle.json"
+        )
     from kaggle.api.kaggle_api_extended import KaggleApi
 
     api = KaggleApi()
