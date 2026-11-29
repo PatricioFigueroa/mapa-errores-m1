@@ -106,7 +106,7 @@ Registrar lo observado en `docs/results/navegador.md`: fecha, navegador, tiempos
 Objetivo: tener los datos en local, confirmar su forma y obtener los primeros números reales.
 
 1. **[Tú] Cuenta y reglas.** Entrar a `https://www.kaggle.com/competitions/eedi-mining-misconceptions-in-mathematics`, pulsar "Late Submission" o "Join" y aceptar las reglas. Sin esto la descarga responde 403.
-2. **[Tú] Token.** `https://www.kaggle.com/settings` → sección API → crear token. Guardar el archivo en `C:\Users\<usuario>\.kaggle\kaggle.json`. El formato del token cambió con el tiempo: si el script no lo reconoce, seguir `https://www.kaggle.com/docs/api` **[Sin verificar]**.
+2. **[Tú] Token.** `https://www.kaggle.com/settings` → sección API → crear token. Kaggle entrega un token de texto, no un archivo. Guardarlo tal cual, sin espacios ni comillas, en `C:\Users\<usuario>\.kaggle\access_token` (sin extensión). También sirven la variable `KAGGLE_API_TOKEN` o el antiguo `kaggle.json`.
 3. **Descargar:**
    ```bash
    cd ml && uv run python scripts/download_eedi.py
