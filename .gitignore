@@ -24,3 +24,5 @@ www/
 
 # local resume notes, kept out of the public repo
 docs/bitacora.md
+ml/*.log
+docs/results/.*.log
