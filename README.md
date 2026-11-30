@@ -32,13 +32,13 @@ The full design (in Spanish) is in [`docs/diseno.md`](docs/diseno.md); the work 
 | Part | State |
 |---|---|
 | Artifact contracts and fixtures | Done; validator passes |
-| `ml/` metrics, data loader, leakage-safe folds, retrievers, fine-tuning, CLI | Done and tested on invented fixtures (26 tests). **Not yet trained or evaluated on real data.** |
+| `ml/` metrics, data loader, leakage-safe folds, retrievers, fine-tuning, CLI | Done; trained and evaluated on the Eedi data (see below) |
 | `server/` | Done; 17 tests; checked end to end against a local Ollama model |
 | `web/` skeleton, student face, teacher face | Done; 34 tests, lint and build pass. Not yet exercised end to end with a trained model |
 | Spanish misconception catalogue | 74-entry draft under review |
 | Spanish evaluation set, real results, in-browser model export, PWA, deployment | Not started |
 
-No result numbers are published yet: every figure that appears here will come from a reproducible run.
+First result on the Eedi data, fold 0 (894 held-out pairs, 2,587 candidate misconceptions): fine-tuning raises MAP@25 from 0.066 (zero-shot) to 0.213, and from 0.082 to 0.183 on misconceptions never seen in training. BM25 scores 0.074. Cross-validated numbers: [`docs/results/`](docs/results/). Every figure here comes from a reproducible run.
 
 ## Run it
 
