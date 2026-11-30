@@ -27,3 +27,4 @@ docs/bitacora.md
 ml/*.log
 docs/results/.*.log
 ml/crossval.sh
+ml/run-all.sh
