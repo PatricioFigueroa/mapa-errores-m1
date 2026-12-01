@@ -27,7 +27,7 @@ Tamaño: S = una sesión, M = dos o tres, L = una semana de tardes.
 | ID | Paquete | Carpetas | Depende de | Tamaño | Criterio de aceptación |
 |---|---|---|---|---|---|
 | C0 | Contratos y fixtures: JSON Schema de `catalog.json`, `bank.json` y `manifest.json`; fixture con 5 preguntas inventadas y 6 errores, con `catalog.f32` falso | `contracts/` | — | S | Un test valida los fixtures contra los esquemas |
-| P1 | hecho | main | Codex gpt-6-sol + Fable/Opus | afinado real: MAP@25 0,213 en partición 0 | El afinado supera a e5 sin afinar en la partición 0 |
+| P1 | Núcleo ML: métricas, carga de Eedi, líneas base, primer afinado, CLI. Plan: [planes/2026-11-09-nucleo-ml.md](planes/2026-11-09-nucleo-ml.md) | `ml/`, raíz | H1 | M | El afinado supera a e5 sin afinar en la partición 0 |
 | P2 | Validación completa: 5 particiones, 3 semillas, vistos y no vistos, variante `libre` | `ml/`, `docs/results/` | P1 | M | Tabla con media y dispersión para las cuatro líneas base |
 | P3 | Activos en español: script que convierte las guías a `bank.json`; plantillas de catálogo, pauta y etiquetas | `ml/scripts/`, `data/es/` | C0, D1 | M | `bank.json` con 105 preguntas valida contra el esquema; LaTeX compila en KaTeX |
 | P4 | Evaluación en español: tres variantes, bootstrap, umbral de abstención, decisión escrita | `ml/`, `docs/results/` | P2, H2, H3 | M | Tabla de brecha con intervalos y decisión frente al criterio de fracaso |
