@@ -3,6 +3,7 @@
 import argparse
 import json
 import statistics
+import sys
 from pathlib import Path
 
 METRICS = ("map25", "recall25", "top1", "mrr", "map25_seen", "map25_unseen")
@@ -43,6 +44,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--results", type=Path, default=Path("../docs/results"))
     args = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
     print(render(collect(args.results)))
 
 
