@@ -38,7 +38,7 @@ The full design (in Spanish) is in [`docs/diseno.md`](docs/diseno.md); the work 
 | Spanish misconception catalogue | 74-entry draft under review |
 | Spanish evaluation set, real results, in-browser model export, PWA, deployment | Not started |
 
-First result on the Eedi data, fold 0 (894 held-out pairs, 2,587 candidate misconceptions): fine-tuning raises MAP@25 from 0.066 (zero-shot) to 0.213, and from 0.082 to 0.183 on misconceptions never seen in training. BM25 scores 0.074. Cross-validated numbers: [`docs/results/`](docs/results/). Every figure here comes from a reproducible run.
+Result on the Eedi data, cross-validated over 5 folds (839 to 894 held-out pairs each, 2,587 candidate misconceptions): fine-tuning raises MAP@25 from 0.061 ± 0.008 (zero-shot) to 0.208 ± 0.008, and from 0.090 to 0.192 on misconceptions never seen in training; BM25 scores 0.056. Full table: [`docs/results/`](docs/results/). Every figure here comes from a reproducible run.
 
 ## Run it
 
