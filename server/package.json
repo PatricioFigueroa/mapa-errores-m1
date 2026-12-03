@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --project tsconfig.build.json",
     "smoke": "tsx scripts/smoke.ts"
