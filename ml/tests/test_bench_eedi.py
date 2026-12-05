@@ -24,7 +24,7 @@ def test_shortlist_has_the_same_count_from_every_area():
          "MisconceptionAId": None, "MisconceptionBId": 3 * q, "MisconceptionCId": 3 * q + 1, "MisconceptionDId": 3 * q + 2}
         for q in range(30)])
     mapping = pd.DataFrame({"MisconceptionId": range(90), "MisconceptionName": [f"m{i}" for i in range(90)]})
-    tasks, catalog = build(train, mapping, n_candidates=9)
+    tasks, catalog = build(train, mapping, n_candidates=9, negatives="random")
     group = {e["id"]: e["group"] for e in catalog}
     for t in tasks:
         counts = sorted(sum(group[c] == a for c in t["candidates"]) for a in set(group.values()))
@@ -38,6 +38,25 @@ def test_build_gives_each_task_its_gold_among_candidates():
     for t in tasks:
         assert t["gold"] in t["candidates"] and len(t["candidates"]) <= 3
     assert {e["id"]: e["group"] for e in catalog}["M2"] == "algebra"
+
+
+def test_bm25_shortlist_is_lexical_and_marks_inserted_gold():
+    train = pd.DataFrame([
+        {"QuestionId": 1, "SubjectName": "Fractions", "CorrectAnswer": "A", "QuestionText": "add fractions halves thirds",
+         "AnswerAText": "5/6", "AnswerBText": "2/5 adds numerators", "AnswerCText": "x", "AnswerDText": "y",
+         "MisconceptionAId": None, "MisconceptionBId": 0, "MisconceptionCId": 1, "MisconceptionDId": None},
+        {"QuestionId": 2, "SubjectName": "Angles", "CorrectAnswer": "A", "QuestionText": "angles on a straight line",
+         "AnswerAText": "a", "AnswerBText": "b", "AnswerCText": "c", "AnswerDText": "d",
+         "MisconceptionAId": None, "MisconceptionBId": 2, "MisconceptionCId": 3, "MisconceptionDId": None},
+    ])
+    mapping = pd.DataFrame({"MisconceptionId": range(4), "MisconceptionName": [
+        "Adds numerators and denominators of fractions", "Thinks x is a fraction", "Angles on a straight line add to 90",
+        "Confuses vertex"]})
+    tasks, _ = build(train, mapping, n_candidates=2)
+    first = next(t for t in tasks if t["id"] == "Q1-B")
+    assert first["candidates"][0] == "M0" and not first["gold_inserted"]
+    assert all(t["gold"] in t["candidates"] for t in tasks)
+    assert len(build(train, mapping, n_candidates=2, one_per_question=True)[0]) == 2
 
 
 class Scripted:

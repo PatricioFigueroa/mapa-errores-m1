@@ -19,6 +19,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from mapa_errores.retrieve import BM25Retriever
+
 # shortcut: keyword rules on SubjectName, checked in this order; a few subjects land in the
 # wrong area. Good enough to split knowledge three ways; refine if a result depends on it.
 AREAS = [
@@ -38,7 +40,8 @@ def area_of(subject: str) -> str:
     return next((name for name, pattern in AREAS if re.search(pattern, subject)), "number")
 
 
-def build(train: pd.DataFrame, mapping: pd.DataFrame, n_candidates: int = 21, seed: int = 0) -> tuple[list, list]:
+def build(train: pd.DataFrame, mapping: pd.DataFrame, n_candidates: int = 21, seed: int = 0,
+          negatives: str = "bm25", one_per_question: bool = False) -> tuple[list, list]:
     rows = []
     for q in train.itertuples(index=False):
         options = {k: str(getattr(q, f"Answer{k}Text")) for k in "ABCD"}
@@ -59,11 +62,27 @@ def build(train: pd.DataFrame, mapping: pd.DataFrame, n_candidates: int = 21, se
     for e in catalog:
         by_area.setdefault(e["group"], []).append(e["id"])
 
-    # The same number of candidates from every area, the gold one counted in its own, so the
-    # make-up of the shortlist says nothing about where the answer is. The area is not shown in
-    # the prompt (context ""); it only drives --limit's spread.
+    if one_per_question:  # independent tasks: one labeled distractor per question, picked at random
+        by_question: dict[str, list[dict]] = {}
+        for r in rows:
+            by_question.setdefault(r["id"].rsplit("-", 1)[0], []).append(r)
+        rows = [random.Random(f"{seed}-{q}").choice(rs) for q, rs in by_question.items()]
+
+    shortlists = (_bm25_shortlists if negatives == "bm25" else _random_shortlists)(rows, catalog, by_area,
+                                                                                  n_candidates, seed)
     tasks = []
-    per_area = n_candidates // len(by_area)
+    for r, (picked, inserted) in zip(rows, shortlists, strict=True):
+        tasks.append({**{k: v for k, v in r.items() if k != "area"}, "topic": r["area"], "context": "",
+                      "golds": [r["gold"]], "gold_inserted": inserted,
+                      "candidates": sorted(picked, key=lambda m: int(m[1:]))})
+    return tasks, catalog
+
+
+def _random_shortlists(rows, catalog, by_area, n, seed):
+    """The same number of candidates from every area, the gold one counted in its own, so the
+    make-up of the shortlist says nothing about where the answer is. Easy: random negatives rarely
+    look like the answer (the first pilot hit a ceiling with them)."""
+    per_area = n // len(by_area)
     gold_area = {e["id"]: e["group"] for e in catalog}
     for r in rows:
         rng = random.Random(f"{seed}-{r['id']}")
@@ -71,9 +90,23 @@ def build(train: pd.DataFrame, mapping: pd.DataFrame, n_candidates: int = 21, se
         for area, ids in sorted(by_area.items()):
             pool = [m for m in ids if m != r["gold"]]
             picked += rng.sample(pool, min(per_area - (area == gold_area[r["gold"]]), len(pool)))
-        tasks.append({**{k: v for k, v in r.items() if k != "area"}, "topic": r["area"], "context": "",
-                      "golds": [r["gold"]], "candidates": sorted(picked, key=lambda m: int(m[1:]))})
-    return tasks, catalog
+        yield picked, False
+
+
+def _bm25_shortlists(rows, catalog, by_area, n, seed):
+    """Hard negatives: the top n catalogue names by BM25 against the question and both answers,
+    blind to the label. When the gold one is not among them it replaces the last and the task is
+    marked gold_inserted, so results can be read with and without those tasks."""
+    retriever = BM25Retriever()
+    retriever.fit([e["name"] for e in catalog])
+    queries = [f"{r['options'][r['chosen']]} {r['options'][r['answer']]} {r['stem']}" for r in rows]
+    top, _ = retriever.rank(queries, k=n)
+    for r, idx in zip(rows, top, strict=True):
+        picked = [catalog[i]["id"] for i in idx]
+        inserted = r["gold"] not in picked
+        if inserted:
+            picked[-1] = r["gold"]
+        yield picked, inserted
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -81,17 +114,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data", type=Path, required=True, help="folder with train.csv and misconception_mapping.csv")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--candidates", type=int, default=21, help="shortlist size, split evenly across the three areas")
+    ap.add_argument("--negatives", choices=("bm25", "random"), default="bm25",
+                    help="bm25: hard negatives retrieved blind to the label; random: even split across areas")
+    ap.add_argument("--one-per-question", action="store_true", help="one distractor per question (independent tasks)")
     args = ap.parse_args(argv)
     if args.candidates < 3:
         ap.error("--candidates must be at least 3 (one per area)")
     tasks, catalog = build(pd.read_csv(args.data / "train.csv"), pd.read_csv(args.data / "misconception_mapping.csv"),
-                           args.candidates)
+                           args.candidates, negatives=args.negatives, one_per_question=args.one_per_question)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "tasks.jsonl").write_text("".join(json.dumps(t, ensure_ascii=False) + "\n" for t in tasks),
                                           encoding="utf-8")
     (args.out / "catalog.json").write_text(json.dumps({"items": catalog}, ensure_ascii=False), encoding="utf-8")
     areas = Counter(t["topic"] for t in tasks)
-    print(f"{len(tasks)} tasks, {len(catalog)} misconceptions in the catalogue; tasks by area: {dict(areas)}")
+    covered = sum(not t["gold_inserted"] for t in tasks)
+    print(f"{len(tasks)} tasks, {len(catalog)} misconceptions in the catalogue; tasks by area: {dict(areas)}; "
+          f"gold among the {args.negatives} shortlist (coverage@{args.candidates}): {covered}/{len(tasks)}")
     return 0
 
 
