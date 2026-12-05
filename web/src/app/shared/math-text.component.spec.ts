@@ -21,6 +21,14 @@ describe('MathTextComponent', () => {
     expect(el.querySelector('.math-error')?.textContent).toBe('$\\frac{1}{$');
   });
 
+  it('treats an escaped dollar as money, not as a formula delimiter', async () => {
+    const el = await render('Cuesta \\$1.500 y $x+1$ más \\$200.');
+    expect(el.querySelectorAll('.katex').length).toBe(1);
+    expect(el.querySelector('.math-error')).toBeNull();
+    expect(el.textContent).toContain('Cuesta $1.500');
+    expect(el.textContent).toContain('más $200.');
+  });
+
   it('does not create elements from HTML in the text', async () => {
     const el = await render('<img src=x onerror=alert(1)>');
     expect(el.querySelector('img')).toBeNull();

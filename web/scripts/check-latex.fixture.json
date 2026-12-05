@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "FIX-01",
+      "topic": "fracciones",
+      "stem": "Calcula $\\message{fixturePrivateMarker}\\errmessage{fixturePrivateMarker}x$ si $$\nx = 1 + 1 \\tag{1}\n$$.",
+      "options": { "A": "$1$", "B": "$2$", "C": "$3$", "D": "$4$" },
+      "answer": "B",
+      "solution": "La suma es $2$ y cuesta \\$1.500 o \\$200.",
+      "tags": { "A": [], "C": [], "D": [] }
+    },
+    {
+      "id": "FIX-02",
+      "topic": "fracciones",
+      "stem": "Elige la opción que representa un medio.",
+      "options": {
+        "A": "Un tercio",
+        "B": "$\\frac{1}{\\fixturePrivateMarker$",
+        "C": "Un cuarto",
+        "D": "Un quinto"
+      },
+      "answer": "B",
+      "tags": { "A": [], "C": [], "D": [] }
+    }
+  ]
+}

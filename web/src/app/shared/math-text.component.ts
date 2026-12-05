@@ -1,8 +1,10 @@
 import { Component, ElementRef, effect, inject, input } from '@angular/core';
 import katex from 'katex';
 
-// $$...$$ (block) or $...$ (inline, single line).
-const MATH = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+// $$...$$ (block) or $...$ (inline, single line). An escaped \$ (money, "\$1.500") is text, not a delimiter.
+// Keep in sync with web/scripts/check-latex.mjs.
+const MATH = /(?<!\\)\$\$([\s\S]+?)(?<!\\)\$\$|(?<!\\)\$((?:\\\$|[^$\n])+?)(?<!\\)\$/g;
+const unescapeDollar = (text: string) => text.replace(/\\\$/g, '$');
 
 /**
  * Renders text with $...$ and $$...$$ LaTeX via KaTeX. The DOM is built node by
@@ -25,11 +27,11 @@ export class MathTextComponent {
     const nodes: Node[] = [];
     let last = 0;
     for (const m of text.matchAll(MATH)) {
-      if (m.index > last) nodes.push(document.createTextNode(text.slice(last, m.index)));
+      if (m.index > last) nodes.push(document.createTextNode(unescapeDollar(text.slice(last, m.index))));
       nodes.push(this.math(m[1] ?? m[2], m[1] !== undefined));
       last = m.index + m[0].length;
     }
-    if (last < text.length) nodes.push(document.createTextNode(text.slice(last)));
+    if (last < text.length) nodes.push(document.createTextNode(unescapeDollar(text.slice(last))));
     this.host.replaceChildren(...nodes);
   }
 

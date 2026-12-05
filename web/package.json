@@ -8,6 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
+    "check-latex": "node scripts/check-latex.mjs",
     "prebuild": "node scripts/copy-fixtures.mjs",
     "prestart": "node scripts/copy-fixtures.mjs"
   },
