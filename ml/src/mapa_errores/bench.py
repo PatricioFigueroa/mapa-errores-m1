@@ -1,0 +1,246 @@
+"""Benchmark: one structured call vs a router with specialists vs a single loop with skills,
+on the same task: name the misconception behind a chosen distractor.
+
+    uv run python -m mapa_errores.bench tasks --items ITEMS --labels LABELS --catalog CATALOG --out tasks.jsonl
+    uv run python -m mapa_errores.bench run --tasks tasks.jsonl --variant v2 --flow RUNS_DIR --reps 2 \
+        --base-url http://localhost:11434/v1 --model qwen-local:q5_k_m
+
+Every variant sees the same catalogue and the same knowledge; what changes is where the
+knowledge sits. v0 puts every description in one prompt. v1 lets a router pick a group and
+a specialist answer with that group's descriptions. v2 lists the groups as skills that one
+loop loads on demand. Rows are written in the layout of the single-agent-loop-kit's
+compare.py (results.jsonl per variant), so its report works on them directly.
+
+The backend is any OpenAI-compatible chat endpoint (Ollama, Groq, ...). The API key, if any,
+comes from the environment variable named by --api-key-env.
+"""
+
+import argparse
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# Topic of an item -> knowledge group. Each group becomes a specialist (v1) or a skill (v2).
+GROUPS = {
+    "numeros-algebra": ["potencias-raices", "algebra", "proporcionalidad", "ecuaciones-inecuaciones", "sistemas"],
+    "funciones-datos": ["funcion-lineal-afin", "funcion-cuadratica", "geometria", "probabilidad"],
+}
+TOPIC_GROUP = {topic: group for group, topics in GROUPS.items() for topic in topics}
+MAX_LOOP_TURNS = 4
+
+ROLE = ("Eres docente de matemática. Un estudiante eligió una alternativa incorrecta. "
+        "Identifica el error conceptual del catálogo que mejor explica esa elección.")
+ANSWER = 'Responde solo con JSON: {"error": "<id del catálogo>"}.'
+
+
+# ---------- tasks ----------
+
+def build_tasks(items: list[dict], labels: dict, catalog: list[dict]) -> tuple[list[dict], int]:
+    """One task per labeled distractor; the first label is the gold answer. Returns tasks and how many were skipped."""
+    known = {e["id"] for e in catalog}
+    tasks, skipped = [], 0
+    for q in items:
+        for letter, tags in labels.get(q["id"], {}).items():
+            if not tags or tags[0]["error"] not in known:
+                skipped += 1
+                continue
+            tasks.append({
+                "id": f"{q['id']}-{letter}", "topic": q["topic"], "stem": q["stem"], "options": q["options"],
+                "answer": q["answer"], "chosen": letter, "gold": tags[0]["error"],
+            })
+    return tasks, skipped
+
+
+def group_of(entry: dict) -> str:
+    return TOPIC_GROUP.get(entry["topic"], "funciones-datos")
+
+
+def skill_text(group: str, catalog: list[dict]) -> str:
+    rows = "\n".join(f"- {e['id']}: {e['name']}. {e.get('description', '')}" for e in catalog if group_of(e) == group)
+    return (f"Grupo {group}. Calcula qué resultado produciría cada error del grupo y compáralo con la alternativa "
+            f"elegida; prefiere el error que la reproduce exactamente.\n{rows}")
+
+
+def item_text(t: dict) -> str:
+    opts = "\n".join(f"{k}) {v}" for k, v in t["options"].items())
+    return f"Tema: {t['topic']}\nPregunta: {t['stem']}\n{opts}\nCorrecta: {t['answer']}. Elegida por el estudiante: {t['chosen']}."
+
+
+# ---------- model access ----------
+
+@dataclass
+class Usage:
+    calls: int = 0
+    tokens_in: int = 0
+    tokens_out: int = 0
+    by_agent: dict = field(default_factory=dict)
+
+    def add(self, agent: str, tin: int, tout: int):
+        self.calls += 1
+        self.tokens_in += tin
+        self.tokens_out += tout
+        a = self.by_agent.setdefault(agent, {"calls": 0, "input_tokens": 0})
+        a["calls"] += 1
+        a["input_tokens"] += tin
+
+
+class OpenAIChat:
+    def __init__(self, base_url: str, model: str, api_key: str | None, timeout: float = 300):
+        self.url, self.model, self.timeout = base_url.rstrip("/") + "/chat/completions", model, timeout
+        self.headers = {"Content-Type": "application/json"} | ({"Authorization": f"Bearer {api_key}"} if api_key else {})
+
+    def __call__(self, messages: list[dict]) -> tuple[str, int, int]:
+        data = json.dumps({"model": self.model, "messages": messages, "temperature": 0}).encode()
+        req = urllib.request.Request(self.url, data=data, headers=self.headers)
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            body = json.loads(r.read())
+        usage = body.get("usage") or {}
+        return body["choices"][0]["message"]["content"] or "", usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
+
+
+def parse_json(text: str) -> dict:
+    """First JSON object in the reply; small models often wrap it in prose or code fences."""
+    m = re.search(r"\{.*?\}", text, re.DOTALL)
+    try:
+        return json.loads(m.group(0)) if m else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def ask(chat, usage: Usage, agent: str, messages: list[dict], key: str, valid: set[str]) -> str | None:
+    """One call, plus one retry when the answer is not a valid value: the same verifier for every variant."""
+    for _ in range(2):
+        text, tin, tout = chat(messages)
+        usage.add(agent, tin, tout)
+        value = parse_json(text).get(key)
+        if value in valid:
+            return value
+        messages = messages + [{"role": "assistant", "content": text},
+                               {"role": "user", "content": f'"{key}" debe ser uno de: {", ".join(sorted(valid))}. {ANSWER if key == "error" else ""}'}]
+    return None
+
+
+# ---------- variants ----------
+
+def v0_single(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
+    knowledge = "\n\n".join(skill_text(g, catalog) for g in GROUPS)
+    msgs = [{"role": "system", "content": f"{ROLE}\n\nCatálogo:\n{knowledge}\n\n{ANSWER}"},
+            {"role": "user", "content": item_text(t)}]
+    return ask(chat, usage, "single", msgs, "error", {e["id"] for e in catalog})
+
+
+def v1_router(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
+    router = [{"role": "system", "content": "Clasifica la pregunta en un grupo de conocimiento: "
+                                             f"{', '.join(GROUPS)}. Responde solo con JSON: {{\"group\": \"<grupo>\"}}."},
+              {"role": "user", "content": item_text(t)}]
+    group = ask(chat, usage, "router", router, "group", set(GROUPS)) or next(iter(GROUPS))
+    ids = {e["id"] for e in catalog if group_of(e) == group}
+    msgs = [{"role": "system", "content": f"{ROLE}\n\n{skill_text(group, catalog)}\n\n{ANSWER}"},
+            {"role": "user", "content": item_text(t)}]
+    return ask(chat, usage, f"specialist:{group}", msgs, "error", ids)
+
+
+def v2_loop(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
+    names = "\n".join(f"- {e['id']}: {e['name']}" for e in catalog)
+    skills = "\n".join(f"- {g}: descripciones y método para los temas {', '.join(ts)}" for g, ts in GROUPS.items())
+    msgs = [{"role": "system", "content": (
+        f"{ROLE}\n\nCatálogo (solo nombres):\n{names}\n\nHabilidades que puedes cargar:\n{skills}\n\n"
+        'En cada turno responde solo con JSON: {"action": "load_skill", "skill": "<habilidad>"} para leer una '
+        'habilidad, o {"action": "answer", "error": "<id>"} para responder.')},
+        {"role": "user", "content": item_text(t)}]
+    ids = {e["id"] for e in catalog}
+    for _ in range(MAX_LOOP_TURNS):
+        text, tin, tout = chat(msgs)
+        usage.add("loop", tin, tout)
+        reply = parse_json(text)
+        msgs = msgs + [{"role": "assistant", "content": text}]
+        if reply.get("action") == "answer" and reply.get("error") in ids:
+            return reply["error"]
+        if reply.get("action") == "load_skill" and reply.get("skill") in GROUPS:
+            msgs.append({"role": "user", "content": skill_text(reply["skill"], catalog)})
+        else:
+            msgs.append({"role": "user", "content": "Respuesta no válida. Usa load_skill con una habilidad listada "
+                                                    "o answer con un id del catálogo."})
+    return None
+
+
+VARIANTS = {"v0": v0_single, "v1": v1_router, "v2": v2_loop}
+
+
+def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: str) -> dict:
+    usage, start = Usage(), time.perf_counter()
+    row = {"prompt_id": t["id"], "rep": rep, "model": model, "tags": [t["topic"]]}
+    try:
+        answer = VARIANTS[variant](chat, t, catalog, usage)
+        row |= {"status": "ok", "grade": {"correct": int(answer == t["gold"])}, "answer": answer}
+    except (urllib.error.URLError, TimeoutError, KeyError) as e:  # a harness error is not a wrong answer; compare.py skips it
+        row |= {"status": "error", "error": type(e).__name__}
+    row |= {"latency_s": round(time.perf_counter() - start, 3), "in_tokens": usage.tokens_in,
+            "out_tokens": usage.tokens_out, "model_calls": usage.calls, "by_agent": usage.by_agent}
+    return row
+
+
+# ---------- CLI ----------
+
+def _read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    t = sub.add_parser("tasks", help="build tasks.jsonl from items, labels and a catalogue")
+    t.add_argument("--items", type=Path, required=True)
+    t.add_argument("--labels", type=Path, required=True, help='{"labels": {"G01-02": {"B": [{"error": "E003"}]}}}')
+    t.add_argument("--catalog", type=Path, required=True)
+    t.add_argument("--out", type=Path, required=True)
+    r = sub.add_parser("run", help="run one variant and write <flow>/<variant>/results.jsonl")
+    r.add_argument("--tasks", type=Path, required=True)
+    r.add_argument("--catalog", type=Path, required=True)
+    r.add_argument("--variant", choices=sorted(VARIANTS), required=True)
+    r.add_argument("--flow", type=Path, required=True)
+    r.add_argument("--reps", type=int, default=2)
+    r.add_argument("--limit", type=int, help="only the first N tasks (a pilot)")
+    r.add_argument("--base-url", required=True)
+    r.add_argument("--model", required=True)
+    r.add_argument("--api-key-env", help="name of the environment variable that holds the key")
+    args = ap.parse_args(argv)
+
+    if args.cmd == "tasks":
+        items = _read_json(args.items)
+        labels = _read_json(args.labels)["labels"]
+        catalog = _read_json(args.catalog)["items"]
+        tasks, skipped = build_tasks(items, labels, catalog)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in tasks), encoding="utf-8")
+        print(f"{len(tasks)} tasks written, {skipped} distractors without a usable label skipped")
+        return 0
+
+    tasks = [json.loads(line) for line in args.tasks.read_text(encoding="utf-8").splitlines() if line.strip()]
+    tasks = tasks[: args.limit] if args.limit else tasks
+    catalog = _read_json(args.catalog)["items"]
+    key = os.environ.get(args.api_key_env) if args.api_key_env else None
+    if args.api_key_env and not key:
+        ap.error(f"environment variable {args.api_key_env} is not set")
+    chat = OpenAIChat(args.base_url, args.model, key)
+    out = args.flow / args.variant / "results.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as f:
+        for rep in range(1, args.reps + 1):
+            for task in tasks:
+                row = run_task(chat, args.variant, task, catalog, rep, args.model)
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                f.flush()
+                print(f"{args.variant} rep{rep} {task['id']} {row['status']} correct={row.get('grade', {}).get('correct')} "
+                      f"calls={row['model_calls']}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
