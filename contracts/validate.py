@@ -30,7 +30,15 @@ def load(path: Path) -> dict:
 
 def schema_errors(name: str, data: dict) -> list[str]:
     validator = Draft202012Validator(load(HERE / f"{name}.schema.json"))
-    return [f"{name}.json: {'/'.join(map(str, e.path))}: {e.message}" for e in validator.iter_errors(data)]
+    problems = []
+    for error in validator.iter_errors(data):
+        path = "/".join(map(str, error.path))
+        value = error.validator_value
+        detail = f'violates "{error.validator}"'
+        if type(value) in (int, float) or value in ("array", "boolean", "integer", "null", "number", "object", "string"):
+            detail += f" ({value})"
+        problems.append(f"{name}.json: {path}: {detail}")
+    return problems
 
 
 def bank_errors(bank: dict, catalog_ids: set[str] | None = None) -> list[str]:

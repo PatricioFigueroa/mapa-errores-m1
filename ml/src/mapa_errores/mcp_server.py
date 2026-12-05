@@ -1,6 +1,5 @@
 """Expose the Spanish bank verifier over MCP stdio."""
 
-import ast
 import json
 from pathlib import Path
 
@@ -9,6 +8,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from mapa_errores import verify
+from mapa_errores.verify import expected_value
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = REPO_ROOT / "data" / "es"
@@ -29,37 +29,15 @@ def _data_path(value: str, argument: str) -> Path:
     return path
 
 
-_MATH_FUNCTIONS = {
-    "Abs", "Float", "Integer", "Rational", "cos", "exp", "factorial", "log", "root", "sin", "sqrt", "tan",
-}
-_MATH_NODES = (
-    ast.Expression, ast.BinOp, ast.UnaryOp, ast.Name, ast.Load,
-    ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.BitXor, ast.UAdd, ast.USub,
-)
-
-
-def _is_math_expression(value: str) -> bool:
-    # The verifier passes these strings to sympify, which evaluates Python expressions.
-    try:
-        tree = ast.parse(value.strip(), mode="eval")
-    except (SyntaxError, ValueError):
-        return False
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _MATH_FUNCTIONS:
-            continue
-        if isinstance(node, ast.Constant) and type(node.value) in (int, float, complex):
-            continue
-        if not isinstance(node, _MATH_NODES):
-            return False
-    return True
-
-
 def _load_checks(path: Path) -> dict[str, str]:
     checks = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(checks, dict) or not all(
-        isinstance(value, str) and _is_math_expression(value) for value in checks.values()
-    ):
-        raise ToolError("checks_path: se esperaba un JSON con identificadores y expresiones matemáticas de SymPy.")
+    try:
+        if not isinstance(checks, dict):
+            raise TypeError
+        for value in checks.values():
+            expected_value(value)
+    except (TypeError, ValueError):
+        raise ToolError("checks_path: se esperaba un JSON con identificadores y expresiones matemáticas de SymPy.") from None
     return checks
 
 

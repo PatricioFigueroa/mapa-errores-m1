@@ -95,14 +95,14 @@ async def test_verify_bank_refuses_symlink_to_outside_data(items_path, tmp_path)
 
 async def test_verify_bank_rejects_non_math_checks(items_path):
     checks_path = items_path.with_name("checks.json")
-    checks_path.write_text(json.dumps({"TEST-01": "len([1, 2, 3, 4, 5])"}), encoding="utf-8")
-
     async with Client(mcp) as client:
-        result = await client.call_tool("verify_bank", {"path": str(items_path), "checks_path": str(checks_path)})
-
-    assert result.is_error
-    assert isinstance(result.content[0], TextContent)
-    assert "expresiones matemáticas" in result.content[0].text
+        for value in ("len([1, 2, 3, 4, 5])", "sqrt()"):
+            checks_path.write_text(json.dumps({"TEST-01": value}), encoding="utf-8")
+            result = await client.call_tool("verify_bank", {"path": str(items_path), "checks_path": str(checks_path)})
+            assert result.is_error
+            assert isinstance(result.content[0], TextContent)
+            assert "expresiones matemáticas" in result.content[0].text
+            assert value not in result.content[0].text
 
 
 async def test_skill_is_listed_and_reads_markdown_from_another_directory(monkeypatch, tmp_path):

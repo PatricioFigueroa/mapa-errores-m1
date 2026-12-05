@@ -2,7 +2,14 @@ import json
 
 import pytest
 
-from mapa_errores.guides import GuideError, main, parse_guide, split_of, to_bank
+from mapa_errores.guides import (
+    GuideError,
+    main,
+    parse_dir,
+    parse_guide,
+    split_of,
+    to_bank,
+)
 
 # Invented questions in the same format as the author's guides (never copy real ones here).
 GUIDE = r"""**GUÍA N.º 4: Tema inventado**
@@ -86,3 +93,39 @@ def test_main_writes_bank_and_disjoint_split(tmp_path):
     assert main(["--guides-dir", str(tmp_path), "--out", str(tmp_path / "out")]) == 0
     split = json.loads((tmp_path / "split.json").read_text(encoding="utf-8"))
     assert split == {"dev": ["G04-01"], "test": []}
+
+
+def test_empty_input_leaves_outputs_untouched(tmp_path, capsys):
+    source = tmp_path / "source"
+    source.mkdir()
+    out = tmp_path / "out"
+    out.mkdir()
+    paths = [out / "items.json", out / "bank.json", tmp_path / "split.json"]
+    for path in paths:
+        path.write_text("existing output", encoding="utf-8")
+
+    for title_only in (False, True):
+        if title_only:
+            (source / "guia4.md").write_text(GUIDE.splitlines()[0], encoding="utf-8")
+        with pytest.raises(GuideError, match="no questions"):
+            parse_dir(source)
+        assert main(["--guides-dir", str(source), "--out", str(out)]) == 2
+        assert "no questions" in capsys.readouterr().err
+        assert all(path.read_text(encoding="utf-8") == "existing output" for path in paths)
+
+
+def test_guide_duplicates_and_structural_lines():
+    for line in (
+        "**1.** ¿Cuánto es $2+3$?",
+        "| 1 | Representar | Suma | Bajo | A |",
+        "**Pregunta 1.** $2+3=5$. **Clave: A**.",
+    ):
+        with pytest.raises(GuideError, match="G04-01"):
+            parse_guide(GUIDE.replace(line, f"{line}\n{line}"))
+
+    for line in ("Elige una.", "**D)** $23$", "**Pregunta 1.** $2+3=5$. **Clave: A**."):
+        decorated = GUIDE.replace(line, f"{line}\n---\n\\newpage")
+        assert parse_guide(decorated) == parse_guide(GUIDE)
+    assert not parse_guide(GUIDE.replace("Observa la figura.", "Configura el modelo."))[1]["has_figure"]
+    for figure in ("figura", "figuras", "![invented](diagram.png)", r"\includegraphics{diagram}"):
+        assert parse_guide(GUIDE.replace("Observa la figura.", figure))[1]["has_figure"]

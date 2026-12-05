@@ -9,6 +9,7 @@ the test split to whoever reads the log.
 """
 
 import argparse
+import ast
 import json
 import re
 import sys
@@ -18,6 +19,8 @@ from pathlib import Path
 from lark.exceptions import LarkError
 from sympy import Expr, Symbol, pi, simplify, sympify
 from sympy.parsing.latex import parse_latex
+
+from mapa_errores.guides import LETTERS, SOLUTION_KEY
 
 ERROR, WARNING = "error", "warning"
 SEVERITY = {
@@ -29,19 +32,57 @@ SEVERITY = {
     "KEY_NOT_IN_SOLUTION": WARNING,  # the solution has no **Clave: X**
     "DISTRACTORS_EQUIVALENT": WARNING,  # two distractors say the same thing: one is wasted
 }
-UNIT = re.compile(r"\\?\s*\\mathrm\{[^}]*\}(\^\{?\d\}?)?")
+MATH_OPTION = re.compile(r"\$([^$]+)\$(?:\s*([a-zA-ZáéíóúñÁÉÍÓÚÑ]+(?:\^?\d+|²|³)?))?")
+UNIT = re.compile(r"\\?\s*\\mathrm\{([^}]*)\}(?:\s*(\^(?:\{[+-]?\d+\}|[+-]?\d+)))?|\\%")
+
+_MATH_FUNCTIONS = {
+    "Abs", "Float", "Integer", "Rational", "cos", "exp", "factorial", "log", "root", "sin", "sqrt", "tan",
+}
+_MATH_NODES = (
+    ast.Expression, ast.BinOp, ast.UnaryOp, ast.Name, ast.Load,
+    ast.Add, ast.Sub, ast.Mult, ast.Div, ast.Pow, ast.BitXor, ast.UAdd, ast.USub,
+)
+
+
+def _is_math_expression(value: str) -> bool:
+    # Sympify evaluates Python expressions.
+    try:
+        tree = ast.parse(value.strip(), mode="eval")
+    except (SyntaxError, ValueError):
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in _MATH_FUNCTIONS:
+            continue
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float, complex):
+            continue
+        if not isinstance(node, _MATH_NODES):
+            return False
+    return True
+
+
+def expected_value(text: str) -> Expr:
+    """Parse a checks-file expression, with diagnostics that omit the input."""
+    message = "expected a mathematical expression"
+    if not isinstance(text, str) or not _is_math_expression(text):
+        raise ValueError(message)
+    try:
+        value = sympify(text, rational=True)
+        if isinstance(value, Expr):
+            return value
+    except (TypeError, ValueError):  # SympifyError is a ValueError
+        raise ValueError(message) from None
+    raise ValueError(message)
 
 
 def to_expr(option: str) -> Expr | None:
     """The option as a SymPy expression, or None when it is text, an equation or does not parse."""
-    # a unit word may follow the math ("$10$ cm"); every option of an item uses the same one
-    m = re.fullmatch(r"\$([^$]+)\$(\s*[a-záéíóúñ]+(\^?\d|²|³)?)?", option.strip())
-    if not m:
+    m = MATH_OPTION.fullmatch(option.strip())
+    if not m or "p_" in option:
         return None
     s = m.group(1)
     s = UNIT.sub("", s)
     s = re.sub(r"\\pi\b", " p_{i}", s)  # the lark grammar has no \pi; a placeholder symbol stands in
-    s = s.replace("{,}", ".").replace(r"\dfrac", r"\frac").replace(r"\%", "")
+    s = s.replace("{,}", ".").replace(r"\dfrac", r"\frac")
     s = re.sub(r"\\left|\\right|\\[ ,;!]", "", s).strip()
     # exact decimals: 0.25 becomes 25/100, so comparisons never meet float rounding
     s = re.sub(r"(\d+)\.(\d+)", lambda m: rf"\frac{{{m[1]}{m[2]}}}{{1{'0' * len(m[2])}}}", s)
@@ -63,33 +104,55 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", "", text)
 
 
+def option_unit(option: str) -> str:
+    """Return normalized unit text for a math option."""
+    m = MATH_OPTION.fullmatch(option.strip())
+    if not m:
+        return ""
+    units = []
+    for match in UNIT.finditer(m.group(1)):
+        unit, exponent = match.groups()
+        units.append("%" if unit is None else _norm(unit + (exponent or "")).replace("{", "").replace("}", ""))
+    if trailing := m.group(2):
+        units.append(re.sub(r"\^?(\d+)$", r"^\1", trailing.replace("²", "^2").replace("³", "^3")))
+    return " ".join(units)
+
+
 def check_item(q: dict, expected: str | None = None) -> list[dict]:
     found = []
+    valid_letters = tuple(LETTERS)
 
     def flag(code, *letters):
-        found.append({"id": q["id"], "code": code, "severity": SEVERITY[code], "letters": "".join(letters)})
+        letters = "".join(letter for letter in letters if letter in valid_letters)
+        found.append({"id": q["id"], "code": code, "severity": SEVERITY[code], "letters": letters})
 
     key = q["answer"]
-    if "solution_answer" in q:
-        if q["solution_answer"] is None:
+    if "solution_answer" in q or "solution" in q:
+        solution_key = q.get("solution_answer")
+        if "solution_answer" not in q:
+            match = SOLUTION_KEY.search(q["solution"])
+            solution_key = match.group(1) if match else None
+        if solution_key not in valid_letters:
             flag("KEY_NOT_IN_SOLUTION")
-        elif q["solution_answer"] != key:
-            flag("KEY_MISMATCH", key, q["solution_answer"])
+        elif solution_key != key:
+            flag("KEY_MISMATCH", key, solution_key)
 
     opts = q["options"]
     exprs = {k: to_expr(v) for k, v in opts.items()}
+    units = {k: option_unit(v) for k, v in opts.items()}
     for a, b in combinations(sorted(opts), 2):
         if _norm(opts[a]) == _norm(opts[b]):
             flag("DUPLICATE_OPTIONS", a, b)
-        elif exprs[a] is not None and exprs[b] is not None and equal(exprs[a], exprs[b]):
+        elif units[a] == units[b] and exprs[a] is not None and exprs[b] is not None and equal(exprs[a], exprs[b]):
             flag("DISTRACTOR_EQUALS_KEY" if key in (a, b) else "DISTRACTORS_EQUIVALENT", a, b)
 
     if expected is not None:
-        value = sympify(expected)
+        value = expected_value(expected)
         if exprs[key] is None or not equal(exprs[key], value):
             flag("EXPECTED_MISMATCH", key)
         for k, e in exprs.items():
-            if k != key and e is not None and equal(e, value):
+            # same number in another unit (1 m against 1 cm) is a legitimate distractor
+            if k != key and units[k] == units[key] and e is not None and equal(e, value):
                 flag("EXPECTED_MATCHES_DISTRACTOR", k)
     return found
 
@@ -157,9 +220,17 @@ def main(argv: list[str] | None = None) -> int:
 
     items = load_items(args.items)
     checks = json.loads(args.checks.read_text(encoding="utf-8")) if args.checks else {}
-    unknown = set(checks) - {q["id"] for q in items}
+    if not isinstance(checks, dict):
+        ap.error("checks file must contain an object")
+    for item_id, value in checks.items():
+        try:
+            expected_value(value)
+        except ValueError:
+            ap.error(f"invalid expected value for {item_id}")
+    # a bank.json leaves out items with figures, so checks may name ids it lacks; list them to catch typos
+    unknown = sorted(set(checks) - {q["id"] for q in items})
     if unknown:
-        ap.error(f"checks file names items that do not exist: {sorted(unknown)}")
+        print(f"note: checks for ids not in this file, skipped: {' '.join(unknown)}", file=sys.stderr)
     report = verify(items, checks)
     if args.seed_eval:
         report["seed_eval"] = seed_eval(items, checks)

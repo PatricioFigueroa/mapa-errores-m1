@@ -1,4 +1,10 @@
-from mapa_errores.verify import check_item, seed_eval, to_expr, verify
+import json
+import runpy
+from pathlib import Path
+
+import pytest
+
+from mapa_errores.verify import check_item, main, seed_eval, to_expr, verify
 
 # Invented items (never copy real ones here).
 
@@ -69,3 +75,49 @@ def test_seed_eval_catches_every_seeded_defect_on_clean_items():
         "key_wrong_everywhere": 1.0,
     }
     assert stats["key_wrong_everywhere"]["applied"] == 1
+
+
+def test_checks_values_are_validated_and_exact(tmp_path, capsys):
+    q = item(["$0{,}3$", "$1$", "$2$", "$3$"])
+    items = tmp_path / "items.json"
+    items.write_text(json.dumps([q]), encoding="utf-8")
+    checks = tmp_path / "checks.json"
+    argv = [str(items), "--checks", str(checks)]
+    for invalid in ("len([1, 2])", "sqrt()", 3):
+        checks.write_text(json.dumps({q["id"]: invalid}), encoding="utf-8")
+        with pytest.raises(SystemExit) as error:
+            main(argv)
+        assert error.value.code == 2
+        diagnostic = capsys.readouterr().err
+        assert f"invalid expected value for {q['id']}" in diagnostic
+        if isinstance(invalid, str):
+            assert invalid not in diagnostic
+    checks.write_text(json.dumps({q["id"]: "0.1 + 0.2"}), encoding="utf-8")
+    assert main(argv) == 0
+
+
+def test_bank_solution_key_and_finding_letters():
+    q = item(["$5$", "$6$", "$1$", "$23$"])
+    del q["solution_answer"]
+    assert codes({**q, "solution": "Work. **Clave: B**."}) == [("KEY_MISMATCH", "AB")]
+    assert codes({**q, "solution": "Work. **Clave: E**."}) == [("KEY_NOT_IN_SOLUTION", "")]
+    assert codes({**q, "solution_answer": "invented text"}) == [("KEY_NOT_IN_SOLUTION", "")]
+
+
+def test_option_equivalence_respects_units():
+    assert codes(item([r"$1\ \mathrm{cm}$", r"$1\ \mathrm{m}$", "$1$ cm", "$1$ mm"]), "1") == [
+        ("DISTRACTOR_EQUALS_KEY", "AC"),
+        ("EXPECTED_MATCHES_DISTRACTOR", "C"),
+    ]
+    assert codes(item([r"$5\%$", "$5$", r"$5\ \mathrm{cm}^{2}$", "$5$ cm³"])) == []
+    assert to_expr(r"$p_{i}$") is None
+
+
+def test_contract_schema_errors_omit_instance_values():
+    schema_errors = runpy.run_path(str(Path(__file__).resolve().parents[2] / "contracts" / "validate.py"))[
+        "schema_errors"
+    ]
+    data = {"version": 1, "questions": [{"stem": ["invented private text"]}]}
+    errors = schema_errors("bank", data)
+    assert 'bank.json: questions/0/stem: violates "type" (string)' in errors
+    assert all("invented private text" not in error for error in errors)

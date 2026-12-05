@@ -30,7 +30,7 @@ OPTION = re.compile(r"^\*\*([A-D])\)\*\*\s*(.*)$")
 TABLE_ROW = re.compile(r"^\|\s*(\d+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|\s*([A-D])\s*\|\s*$")
 SOLUTION = re.compile(r"^\*\*Pregunta (\d+)\.\*\*\s*(.*)$")
 SOLUTION_KEY = re.compile(r"\*\*Clave:\s*([A-D])\*\*")
-FIGURE = re.compile(r"!\[|\\includegraphics|figura", re.IGNORECASE)
+FIGURE = re.compile(r"!\[|\\includegraphics|\bfiguras?\b", re.IGNORECASE)
 
 
 class GuideError(ValueError):
@@ -47,7 +47,7 @@ def guide_number(kind: str, number: int) -> int:
 
 def parse_guide(text: str) -> list[dict]:
     """Return every question of one guide, figures included, with the key from both the table and the solution."""
-    lines = text.splitlines()
+    lines = [line for line in text.splitlines() if line.strip() not in (r"\newpage", "---")]
     title = next((TITLE.match(line) for line in lines if TITLE.match(line)), None)
     if title is None:
         raise GuideError("no title line like **GUÍA N.º N: ...**")
@@ -57,10 +57,11 @@ def parse_guide(text: str) -> list[dict]:
     questions: dict[int, dict] = {}
     current, field = None, None
     for line in lines[:split_at]:
-        if line.strip() == r"\newpage":
-            continue
         if m := QUESTION.match(line):
-            current = questions.setdefault(int(m.group(1)), {"stem": [m.group(2)], "options": {}})
+            n = int(m.group(1))
+            if n in questions:
+                raise GuideError(f"G{guide:02d}-{n:02d}: duplicate question")
+            current = questions[n] = {"stem": [m.group(2)], "options": {}}
             field = current["stem"]
         elif current is not None and (m := OPTION.match(line)):
             if m.group(1) in current["options"]:
@@ -74,9 +75,14 @@ def parse_guide(text: str) -> list[dict]:
     sol_number = None
     for line in lines[split_at:]:
         if m := TABLE_ROW.match(line):
-            table[int(m.group(1))] = [c.strip() for c in m.groups()[1:]]
+            n = int(m.group(1))
+            if n in table:
+                raise GuideError(f"G{guide:02d}-{n:02d}: duplicate key table row")
+            table[n] = [c.strip() for c in m.groups()[1:]]
         elif m := SOLUTION.match(line):
             sol_number = int(m.group(1))
+            if sol_number in solutions:
+                raise GuideError(f"G{guide:02d}-{sol_number:02d}: duplicate solution header")
             solutions[sol_number] = [m.group(2)]
         elif sol_number is not None and line.startswith("**Tabla"):
             sol_number = None
@@ -120,6 +126,8 @@ def parse_dir(guides_dir: Path) -> list[dict]:
             items += parse_guide(path.read_text(encoding="utf-8"))
         except GuideError as e:
             raise GuideError(f"{path.name}: {e}") from e
+    if not items:
+        raise GuideError("no questions found in guia*.md files")
     ids = [q["id"] for q in items]
     if len(ids) != len(set(ids)):
         raise GuideError("two files produce the same guide number")
@@ -151,7 +159,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--split-out", type=Path, help="split.json, ids only; default: next to the --out folder")
     args = ap.parse_args(argv)
     split_out = args.split_out or args.out.parent / "split.json"
-    items = parse_dir(args.guides_dir)
+    try:
+        items = parse_dir(args.guides_dir)
+    except GuideError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
     args.out.mkdir(parents=True, exist_ok=True)
     bank = to_bank(items)
     in_bank = {q["id"] for q in bank["questions"]}
