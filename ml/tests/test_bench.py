@@ -1,6 +1,6 @@
 import json
 
-from mapa_errores.bench import build_tasks, main, run_task, spread
+from mapa_errores.bench import HarnessError, build_tasks, main, run_task, spread
 
 # Invented catalogue and items (never real ones).
 CATALOG = [
@@ -78,6 +78,31 @@ def test_correct_any_accepts_a_second_label():
     task = build_tasks([ITEM], {"G04-01": {"B": [{"error": "E001"}, {"error": "E002"}]}}, CATALOG)[0][0]
     row = run_task(Scripted('{"error": "E002"}'), "v0", task, CATALOG, 1, "fake")
     assert row["grade"] == {"correct": 0, "correct_any": 1}
+
+
+def test_nested_or_odd_json_does_not_crash():
+    row = run_task(Scripted('{"error": [], "x": {"y": 1}}', 'ok: {"error": "E002", "why": {"a": "}"}}'), "v0",
+                   TASK, CATALOG, 1, "fake")
+    assert row["grade"]["correct"] == 1 and row["model_calls"] == 2
+
+
+def test_backend_failure_is_a_harness_error_not_a_wrong_answer():
+    def broken(messages):
+        raise HarnessError("codex timed out")
+    row = run_task(broken, "v0", TASK, CATALOG, 1, "fake")
+    assert (row["status"], row["failed_calls"], row["model_calls"]) == ("error", 1, 0) and "grade" not in row
+
+
+def test_build_tasks_skips_the_correct_option_and_unknown_letters():
+    labels = {"G04-01": {"A": [{"error": "E002"}], "Z": [{"error": "E002"}], "B": [{"error": "E002"}]}}
+    tasks, skipped = build_tasks([ITEM], labels, CATALOG)
+    assert [t["id"] for t in tasks] == ["G04-01-B"] and skipped == 2
+
+
+def test_hidden_context_drops_the_topic_line():
+    chat = Scripted('{"error": "E002"}')
+    run_task(chat, "v0", {**TASK, "context": ""}, CATALOG, 1, "fake")
+    assert "Tema:" not in chat.seen[0][1]["content"]
 
 
 def test_spread_takes_topics_in_turn():

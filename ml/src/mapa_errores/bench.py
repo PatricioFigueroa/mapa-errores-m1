@@ -2,8 +2,11 @@
 on the same task: name the misconception behind a chosen distractor.
 
     uv run python -m mapa_errores.bench tasks --items ITEMS --labels LABELS --catalog CATALOG --out tasks.jsonl
-    uv run python -m mapa_errores.bench run --tasks tasks.jsonl --variant v2 --flow RUNS_DIR --reps 2 \
-        --base-url http://localhost:11434/v1 --model qwen-local:q5_k_m
+    uv run python -m mapa_errores.bench run --tasks tasks.jsonl --catalog CATALOG --variant v2 --flow RUNS_DIR \
+        --reps 2 --base-url http://localhost:11434/v1 --model qwen-local:q5_k_m
+
+Traces hold the full prompts (items, catalogue): keep --flow inside a git-ignored folder, and
+remember that a hosted backend (Groq, Codex) receives that text.
 
 Every variant sees the same catalogue and the same knowledge; what changes is where the
 knowledge sits. v0 puts every description in one prompt. v1 lets a router pick a group and
@@ -48,7 +51,8 @@ def build_tasks(items: list[dict], labels: dict, catalog: list[dict]) -> tuple[l
     tasks, skipped = [], 0
     for q in items:
         for letter, tags in labels.get(q["id"], {}).items():
-            if not tags or tags[0]["error"] not in known:
+            # only real distractors with a known first label; the correct option or a missing letter is skipped
+            if letter == q["answer"] or letter not in q["options"] or not tags or tags[0]["error"] not in known:
                 skipped += 1
                 continue
             tasks.append({
@@ -78,7 +82,13 @@ def skill_text(group: str, catalog: list[dict]) -> str:
 
 def item_text(t: dict) -> str:
     opts = "\n".join(f"{k}) {v}" for k, v in t["options"].items())
-    return f"Tema: {t['topic']}\nPregunta: {t['stem']}\n{opts}\nCorrecta: {t['answer']}. Elegida por el estudiante: {t['chosen']}."
+    context = t.get("context", t["topic"])  # Eedi tasks hide their area (context ""), so it cannot hint the group
+    head = f"Tema: {context}\n" if context else ""
+    return f"{head}Pregunta: {t['stem']}\n{opts}\nCorrecta: {t['answer']}. Elegida por el estudiante: {t['chosen']}."
+
+
+class HarnessError(Exception):
+    """The backend failed (timeout, process or transport error): not a wrong answer."""
 
 
 # ---------- model access ----------
@@ -90,10 +100,15 @@ class Usage:
     tokens_out: int = 0
     by_agent: dict = field(default_factory=dict)
     trace: list = field(default_factory=list)
+    failed: int = 0
 
     def call(self, chat, agent: str, messages: list[dict]) -> str:
         """Every model call goes through here, so counts and the trace cannot drift apart."""
-        text, tin, tout = chat(messages)
+        try:
+            text, tin, tout = chat(messages)
+        except Exception:
+            self.failed += 1  # a failed attempt still cost time; the row reports it
+            raise
         self.calls += 1
         self.tokens_in += tin
         self.tokens_out += tout
@@ -134,8 +149,11 @@ class CodexChat:
                   "No ejecutes comandos ni leas archivos.")
         cmd = ["codex", "exec", "-m", self.model, "-c", f"model_reasoning_effort={self.effort}", "-s", "read-only",
                "--skip-git-repo-check", "--json", "-"]
-        p = subprocess.run(cmd, check=False, input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=self.workdir,
-                           timeout=600, shell=sys.platform == "win32")  # codex is a .cmd shim on Windows
+        try:
+            p = subprocess.run(cmd, check=False, input=prompt, capture_output=True, text=True, encoding="utf-8",
+                               cwd=self.workdir, timeout=600, shell=sys.platform == "win32")  # codex is a .cmd shim
+        except subprocess.TimeoutExpired as e:
+            raise HarnessError("codex timed out") from e
         text, tin, tout = "", 0, 0
         for line in p.stdout.splitlines():
             try:
@@ -147,25 +165,33 @@ class CodexChat:
             elif e.get("type") == "turn.completed":
                 u = e.get("usage") or {}
                 tin, tout = u.get("input_tokens", 0), u.get("output_tokens", 0)
-        if p.returncode != 0 and not text:
-            raise urllib.error.URLError(f"codex exited {p.returncode}")
+        if p.returncode != 0 or not text:  # a partial or empty turn is a backend failure, not an answer
+            raise HarnessError(f"codex exited {p.returncode}{' without a reply' if not text else ''}")
         return text, tin, tout
 
 
 def parse_json(text: str) -> dict:
-    """First JSON object in the reply; small models often wrap it in prose or code fences."""
-    m = re.search(r"\{.*?\}", text, re.DOTALL)
-    try:
-        return json.loads(m.group(0)) if m else {}
-    except json.JSONDecodeError:
-        return {}
+    """First JSON object in the reply, nested values included; small models wrap it in prose or fences."""
+    decoder = json.JSONDecoder()
+    for m in re.finditer(r"\{", text):
+        try:
+            value, _ = decoder.raw_decode(text, m.start())
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            return value
+    return {}
+
+
+def _str(value) -> str | None:
+    return value if isinstance(value, str) else None  # {"error": []} must not crash a set lookup
 
 
 def ask(chat, usage: Usage, agent: str, messages: list[dict], key: str, valid: set[str]) -> str | None:
     """One call, plus one retry when the answer is not a valid value: the same verifier for every variant."""
     for _ in range(2):
         text = usage.call(chat, agent, messages)
-        value = parse_json(text).get(key)
+        value = _str(parse_json(text).get(key))
         if value in valid:
             return value
         messages = messages + [{"role": "assistant", "content": text},
@@ -209,9 +235,9 @@ def v2_loop(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
         text = usage.call(chat, "loop", msgs)
         reply = parse_json(text)
         msgs = msgs + [{"role": "assistant", "content": text}]
-        if reply.get("action") == "answer" and reply.get("error") in ids:
+        if reply.get("action") == "answer" and _str(reply.get("error")) in ids:
             return reply["error"]
-        if reply.get("action") == "load_skill" and reply.get("skill") in groups:
+        if reply.get("action") == "load_skill" and _str(reply.get("skill")) in groups:
             msgs.append({"role": "user", "content": skill_text(reply["skill"], catalog)})
         else:
             msgs.append({"role": "user", "content": "Respuesta no válida. Usa load_skill con una habilidad listada "
@@ -233,10 +259,11 @@ def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: 
         # correct: the first label (compare.py's default metric); correct_any: any listed label, for ambiguous items
         row |= {"status": "ok", "answer": answer, "grade": {
             "correct": int(answer == t["gold"]), "correct_any": int(answer in t.get("golds", [t["gold"]]))}}
-    except (urllib.error.URLError, TimeoutError, KeyError) as e:  # a harness error is not a wrong answer; compare.py skips it
+    except (HarnessError, urllib.error.URLError, TimeoutError, KeyError) as e:  # not a wrong answer; compare.py skips it
         row |= {"status": "error", "error": type(e).__name__}
     row |= {"latency_s": round(time.perf_counter() - start, 3), "in_tokens": usage.tokens_in,
-            "out_tokens": usage.tokens_out, "model_calls": usage.calls, "by_agent": usage.by_agent,
+            "out_tokens": usage.tokens_out, "model_calls": usage.calls, "failed_calls": usage.failed,
+            "by_agent": usage.by_agent,
             "trace": usage.trace}
     return row
 
