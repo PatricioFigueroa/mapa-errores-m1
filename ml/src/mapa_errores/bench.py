@@ -54,6 +54,7 @@ def build_tasks(items: list[dict], labels: dict, catalog: list[dict]) -> tuple[l
             tasks.append({
                 "id": f"{q['id']}-{letter}", "topic": q["topic"], "stem": q["stem"], "options": q["options"],
                 "answer": q["answer"], "chosen": letter, "gold": tags[0]["error"],
+                "golds": [tag["error"] for tag in tags if tag["error"] in known],
             })
     return tasks, skipped
 
@@ -216,13 +217,28 @@ def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: 
     row = {"prompt_id": t["id"], "rep": rep, "model": model, "tags": [t["topic"]]}
     try:
         answer = VARIANTS[variant](chat, t, catalog, usage)
-        row |= {"status": "ok", "grade": {"correct": int(answer == t["gold"])}, "answer": answer}
+        # correct: the first label (compare.py's default metric); correct_any: any listed label, for ambiguous items
+        row |= {"status": "ok", "answer": answer, "grade": {
+            "correct": int(answer == t["gold"]), "correct_any": int(answer in t.get("golds", [t["gold"]]))}}
     except (urllib.error.URLError, TimeoutError, KeyError) as e:  # a harness error is not a wrong answer; compare.py skips it
         row |= {"status": "error", "error": type(e).__name__}
     row |= {"latency_s": round(time.perf_counter() - start, 3), "in_tokens": usage.tokens_in,
             "out_tokens": usage.tokens_out, "model_calls": usage.calls, "by_agent": usage.by_agent,
             "trace": usage.trace}
     return row
+
+
+def spread(tasks: list[dict], n: int) -> list[dict]:
+    """N tasks taken round-robin across topics, so a pilot exercises every group (and the router)."""
+    by_topic: dict[str, list[dict]] = {}
+    for t in tasks:
+        by_topic.setdefault(t["topic"], []).append(t)
+    queues, picked = list(by_topic.values()), []
+    while len(picked) < n and any(queues):
+        for q in queues:
+            if q and len(picked) < n:
+                picked.append(q.pop(0))
+    return picked
 
 
 # ---------- CLI ----------
@@ -245,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--variant", choices=sorted(VARIANTS), required=True)
     r.add_argument("--flow", type=Path, required=True)
     r.add_argument("--reps", type=int, default=2)
-    r.add_argument("--limit", type=int, help="only the first N tasks (a pilot)")
+    r.add_argument("--limit", type=int, help="a pilot of N tasks, taken in turn from each topic")
     r.add_argument("--backend", choices=("openai", "codex"), default="openai",
                    help="openai: any OpenAI-compatible endpoint (--base-url); codex: the Codex CLI with a ChatGPT plan")
     r.add_argument("--base-url", default="http://localhost:11434/v1")
@@ -264,7 +280,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     tasks = [json.loads(line) for line in args.tasks.read_text(encoding="utf-8").splitlines() if line.strip()]
-    tasks = tasks[: args.limit] if args.limit else tasks
+    tasks = spread(tasks, args.limit) if args.limit else tasks
     catalog = _read_json(args.catalog)["items"]
     key = os.environ.get(args.api_key_env) if args.api_key_env else None
     if args.api_key_env and not key:

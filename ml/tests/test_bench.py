@@ -1,6 +1,6 @@
 import json
 
-from mapa_errores.bench import build_tasks, main, run_task
+from mapa_errores.bench import build_tasks, main, run_task, spread
 
 # Invented catalogue and items (never real ones).
 CATALOG = [
@@ -72,6 +72,17 @@ def test_v2_loads_skill_then_answers():
 def test_v2_stops_after_max_turns():
     row = run_task(Scripted(*['{"action": "think"}'] * 4), "v2", TASK, CATALOG, 1, "fake")
     assert (row["grade"], row["model_calls"]) == ({"correct": 0}, 4)
+
+
+def test_correct_any_accepts_a_second_label():
+    task = build_tasks([ITEM], {"G04-01": {"B": [{"error": "E001"}, {"error": "E002"}]}}, CATALOG)[0][0]
+    row = run_task(Scripted('{"error": "E002"}'), "v0", task, CATALOG, 1, "fake")
+    assert row["grade"] == {"correct": 0, "correct_any": 1}
+
+
+def test_spread_takes_topics_in_turn():
+    tasks = [{"id": i, "topic": t} for i, t in enumerate(["a", "a", "a", "b", "c"])]
+    assert [t["id"] for t in spread(tasks, 4)] == [0, 3, 4, 1]
 
 
 def test_tasks_cli(tmp_path):
