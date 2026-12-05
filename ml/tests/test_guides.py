@@ -84,5 +84,5 @@ def test_split_rule():
 def test_main_writes_bank_and_disjoint_split(tmp_path):
     (tmp_path / "guia4.md").write_text(GUIDE, encoding="utf-8")
     assert main(["--guides-dir", str(tmp_path), "--out", str(tmp_path / "out")]) == 0
-    split = json.loads((tmp_path / "out" / "split.json").read_text(encoding="utf-8"))
+    split = json.loads((tmp_path / "split.json").read_text(encoding="utf-8"))
     assert split == {"dev": ["G04-01"], "test": []}

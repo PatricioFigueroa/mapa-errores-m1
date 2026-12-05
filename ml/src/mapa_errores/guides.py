@@ -20,8 +20,7 @@ TOPICS = {
     7: "funcion-cuadratica",
     8: "geometria",
     9: "probabilidad",
-    # The "Ensayo" (review of guides 1 to 7) gets number 10; whether it enters the bank is decision D7.
-    10: "repaso-integral",
+    10: "repaso-integral",  # the "Ensayo" (review of guides 1 to 7) is guide 10 (decision D7)
 }
 DEV_QUESTIONS = {1, 6, 11}  # plus all of guide 1 (hoja-de-ruta, fase 5, paso 4)
 
@@ -148,8 +147,10 @@ def to_bank(items: list[dict]) -> dict:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--guides-dir", type=Path, required=True)
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True, help="folder for bank.json and items.json (kept out of git)")
+    ap.add_argument("--split-out", type=Path, help="split.json, ids only; default: next to the --out folder")
     args = ap.parse_args(argv)
+    split_out = args.split_out or args.out.parent / "split.json"
     items = parse_dir(args.guides_dir)
     args.out.mkdir(parents=True, exist_ok=True)
     bank = to_bank(items)
@@ -157,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     split = {s: [q["id"] for q in items if q["id"] in in_bank and split_of(q) == s] for s in ("dev", "test")}
     (args.out / "bank.json").write_text(json.dumps(bank, ensure_ascii=False, indent=1), encoding="utf-8")
     (args.out / "items.json").write_text(json.dumps(items, ensure_ascii=False, indent=1), encoding="utf-8")
-    (args.out / "split.json").write_text(json.dumps(split, indent=1), encoding="utf-8")
+    split_out.write_text(json.dumps(split, indent=1) + "\n", encoding="utf-8")
     excluded = [q["id"] for q in items if q["has_figure"]]
     print(f"{len(items)} questions read, {len(in_bank)} in the bank "
           f"({len(split['dev'])} dev, {len(split['test'])} test), {len(excluded)} left out for a figure:")

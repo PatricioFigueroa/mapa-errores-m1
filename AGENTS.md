@@ -21,6 +21,7 @@ Reglas para cualquier modelo que trabaje en este repositorio (Claude, Codex u ot
 - Python 3.12 con `uv` (`uv run`, `uv add`). TypeScript estricto en `web/` y `server/`.
 - Los tests no requieren GPU, red ni datos de Eedi: usan fixtures con filas inventadas.
 - Antes de usar la API de una biblioteca, confirma la firma en su documentación actual; no confíes en la memoria.
+- Antes de confiar en el banco en español o después de cambiar una guía, sigue `.claude/skills/verify-items/SKILL.md` (conversor, verificador, sin leer preguntas de prueba).
 - Los contratos de `contracts/` y el formato de texto de `diseno.md` 5.3 no se cambian dentro de otro paquete.
 - Equipo de entrenamiento: GTX 1650 de 4 GB, Windows 11. Las rutas y comandos deben funcionar en Windows.
 

@@ -227,7 +227,7 @@ Pasos:
    | 7 | `funcion-cuadratica` |
    | 8 | `geometria` |
    | 9 | `probabilidad` |
-   | 10 | definir al leer su título |
+   | 10 | `repaso-integral` (el ensayo, D7) |
 
 4. **Partición fija, decidida hoy:** desarrollo = toda la guía 1 más las preguntas 1, 6 y 11 de cada una de las demás guías; prueba = el resto. Con 10 guías de 15 preguntas son 42 de desarrollo y 108 de prueba, menos las excluidas por figura. Escribir `data/es/split.json` (`{"dev": [...], "test": [...]}`) generado por el mismo script, con una prueba que verifique que la regla se cumple y que no hay intersección.
 5. Comprobar que todo el LaTeX compila: crear `web/scripts/check-latex.mjs`, que recorre `stem`, `options` y `solution` de un `bank.json` y llama a `katex.renderToString` con `throwOnError: true`, imprimiendo `id` y campo de cada fallo. Arreglar las guías en su origen, no el JSON.
@@ -236,6 +236,27 @@ Pasos:
 Límite honesto que debe quedar escrito en `docs/results/`: el autor escribió las preguntas, así que el diseño del catálogo no es ciego a ellas. Lo que sí se controla: partición fijada antes, catálogo congelado por commit antes de etiquetar la prueba, umbrales ajustados solo con desarrollo, y tasa de "fuera del catálogo" reportada.
 
 **Criterio de salida:** `bank.json` valida con `--only bank`, `check-latex` sin fallos, `split.json` generado, lista de preguntas excluidas por figura.
+
+### Servidor MCP del verificador (opcional)
+
+Desde `ml/`, ejecutar `uv run python -m mapa_errores.mcp_server`. El servidor usa stdio y publica `verify_bank`, que lee los archivos de `data/es/` y devuelve el informe sin el texto de las preguntas.
+
+Para montarlo en Linux o WSL2 con FUSE 3, compilar OpenAI mcpfs desde la raíz de su repositorio con `cargo build --workspace --locked --release`. Sustituir `<repo>` por la ruta absoluta de `mapa-errores-m1` en Linux. [README de mcpfs](https://github.com/openai/mcpfs#mount-with-fuse)
+
+```bash
+mkdir -p /tmp/mcp
+target/release/mcpfs-fusefs mount /tmp/mcp --server verificador stdio:// --command uv run --directory "<repo>/ml" python -m mapa_errores.mcp_server
+```
+
+Con el montaje en primer plano, ejecutar en otra terminal:
+
+```bash
+ls /tmp/mcp/tools
+/tmp/mcp/tools/verify_bank --help
+cat /tmp/mcp/skills/verify-items/SKILL.md
+```
+
+La sintaxis se comprobó en el README de mcpfs. El montaje queda sin verificar en este equipo porque no tiene una distribución WSL instalada.
 
 ---
 
@@ -376,7 +397,7 @@ Ideas ya conversadas, en orden de valor. Ninguna está comprometida.
 | D4 | Umbral de "útil para un profesor" (referencia: 60 % de acierto con 70 % de cobertura) | Fase 7, paso 5 |
 | D5 | Quién es el segundo docente | Fase 6.3, paso 5 |
 | D6 | Nombre definitivo del repositorio | Fase 11 |
-| D7 | Tema (`topic`) de la guía 10 y si el ensayo entra al banco | Fase 5 |
+| D7 | Tema (`topic`) de la guía 10 y si el ensayo entra al banco. **Resuelta 2026-12-05:** entra como G10, `topic` = `repaso-integral` | Fase 5 |
 | D8 | Normalizar la notación de Eedi a `$…$` | Fase 2, paso 6 |
 
 ## Orden y dependencias
