@@ -60,11 +60,18 @@ def build_tasks(items: list[dict], labels: dict, catalog: list[dict]) -> tuple[l
 
 
 def group_of(entry: dict) -> str:
-    return TOPIC_GROUP.get(entry["topic"], "funciones-datos")
+    return entry.get("group") or TOPIC_GROUP.get(entry["topic"], "funciones-datos")
+
+
+def groups_in(catalog: list[dict]) -> list[str]:
+    """Groups present in this catalogue, the Spanish ones first in their fixed order (stable prompts)."""
+    present = {group_of(e) for e in catalog}
+    return [g for g in GROUPS if g in present] + sorted(present - set(GROUPS))
 
 
 def skill_text(group: str, catalog: list[dict]) -> str:
-    rows = "\n".join(f"- {e['id']}: {e['name']}. {e.get('description', '')}" for e in catalog if group_of(e) == group)
+    rows = "\n".join(f"- {e['id']}: {e['name']}" + (f". {e['description']}" if e.get("description") else "")
+                     for e in catalog if group_of(e) == group)
     return (f"Grupo {group}. Calcula qué resultado produciría cada error del grupo y compáralo con la alternativa "
             f"elegida; prefiere el error que la reproduce exactamente.\n{rows}")
 
@@ -169,17 +176,18 @@ def ask(chat, usage: Usage, agent: str, messages: list[dict], key: str, valid: s
 # ---------- variants ----------
 
 def v0_single(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
-    knowledge = "\n\n".join(skill_text(g, catalog) for g in GROUPS)
+    knowledge = "\n\n".join(skill_text(g, catalog) for g in groups_in(catalog))
     msgs = [{"role": "system", "content": f"{ROLE}\n\nCatálogo:\n{knowledge}\n\n{ANSWER}"},
             {"role": "user", "content": item_text(t)}]
     return ask(chat, usage, "single", msgs, "error", {e["id"] for e in catalog})
 
 
 def v1_router(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
+    groups = groups_in(catalog)
     router = [{"role": "system", "content": "Clasifica la pregunta en un grupo de conocimiento: "
-                                             f"{', '.join(GROUPS)}. Responde solo con JSON: {{\"group\": \"<grupo>\"}}."},
+                                             f"{', '.join(groups)}. Responde solo con JSON: {{\"group\": \"<grupo>\"}}."},
               {"role": "user", "content": item_text(t)}]
-    group = ask(chat, usage, "router", router, "group", set(GROUPS)) or next(iter(GROUPS))
+    group = ask(chat, usage, "router", router, "group", set(groups)) or groups[0]
     ids = {e["id"] for e in catalog if group_of(e) == group}
     msgs = [{"role": "system", "content": f"{ROLE}\n\n{skill_text(group, catalog)}\n\n{ANSWER}"},
             {"role": "user", "content": item_text(t)}]
@@ -188,7 +196,9 @@ def v1_router(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
 
 def v2_loop(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
     names = "\n".join(f"- {e['id']}: {e['name']}" for e in catalog)
-    skills = "\n".join(f"- {g}: descripciones y método para los temas {', '.join(ts)}" for g, ts in GROUPS.items())
+    groups = groups_in(catalog)
+    skills = "\n".join(f"- {g}: descripciones y método para los temas {', '.join(GROUPS[g])}" if g in GROUPS
+                       else f"- {g}: método y errores del área {g}" for g in groups)
     msgs = [{"role": "system", "content": (
         f"{ROLE}\n\nCatálogo (solo nombres):\n{names}\n\nHabilidades que puedes cargar:\n{skills}\n\n"
         'En cada turno responde solo con JSON: {"action": "load_skill", "skill": "<habilidad>"} para leer una '
@@ -201,7 +211,7 @@ def v2_loop(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
         msgs = msgs + [{"role": "assistant", "content": text}]
         if reply.get("action") == "answer" and reply.get("error") in ids:
             return reply["error"]
-        if reply.get("action") == "load_skill" and reply.get("skill") in GROUPS:
+        if reply.get("action") == "load_skill" and reply.get("skill") in groups:
             msgs.append({"role": "user", "content": skill_text(reply["skill"], catalog)})
         else:
             msgs.append({"role": "user", "content": "Respuesta no válida. Usa load_skill con una habilidad listada "
@@ -215,6 +225,9 @@ VARIANTS = {"v0": v0_single, "v1": v1_router, "v2": v2_loop}
 def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: str) -> dict:
     usage, start = Usage(), time.perf_counter()
     row = {"prompt_id": t["id"], "rep": rep, "model": model, "tags": [t["topic"]]}
+    if "candidates" in t:  # a shortlist per task (Eedi's catalogue is too large for one prompt)
+        wanted = set(t["candidates"])
+        catalog = [e for e in catalog if e["id"] in wanted]
     try:
         answer = VARIANTS[variant](chat, t, catalog, usage)
         # correct: the first label (compare.py's default metric); correct_any: any listed label, for ambiguous items
