@@ -35,19 +35,19 @@ def test_build_tasks_uses_first_label_and_skips_unknown_or_empty():
 def test_v0_one_call_correct():
     chat = Scripted('Claro: {"error": "E002"}')
     row = run_task(chat, "v0", TASK, CATALOG, 1, "fake")
-    assert (row["grade"], row["model_calls"], row["in_tokens"], row["status"]) == ({"correct": 1}, 1, 10, "ok")
+    assert (row["grade"]["correct"], row["model_calls"], row["in_tokens"], row["status"]) == (1, 1, 10, "ok")
     assert "2x + 3 = 5x" in chat.seen[0][0]["content"]  # v0 sees every description
 
 
 def test_v0_retries_once_then_gives_up():
     row = run_task(Scripted("no sé", '{"error": "E777"}'), "v0", TASK, CATALOG, 1, "fake")
-    assert (row["grade"], row["model_calls"], row["answer"]) == ({"correct": 0}, 2, None)
+    assert (row["grade"]["correct"], row["model_calls"], row["answer"]) == (0, 2, None)
 
 
 def test_v1_router_then_specialist_sees_only_its_group():
     chat = Scripted('{"group": "numeros-algebra"}', '{"error": "E002"}')
     row = run_task(chat, "v1", TASK, CATALOG, 1, "fake")
-    assert row["grade"] == {"correct": 1}
+    assert row["grade"]["correct"] == 1
     assert set(row["by_agent"]) == {"router", "specialist:numeros-algebra"}
     specialist_prompt = chat.seen[1][0]["content"]
     assert "E002" in specialist_prompt and "E050" not in specialist_prompt
@@ -56,13 +56,13 @@ def test_v1_router_then_specialist_sees_only_its_group():
 def test_v1_wrong_route_cannot_answer_outside_its_group():
     chat = Scripted('{"group": "funciones-datos"}', '{"error": "E002"}', '{"error": "E050"}')
     row = run_task(chat, "v1", TASK, CATALOG, 1, "fake")
-    assert row["grade"] == {"correct": 0} and row["model_calls"] == 3
+    assert row["grade"]["correct"] == 0 and row["model_calls"] == 3
 
 
 def test_v2_loads_skill_then_answers():
     chat = Scripted('{"action": "load_skill", "skill": "numeros-algebra"}', '{"action": "answer", "error": "E002"}')
     row = run_task(chat, "v2", TASK, CATALOG, 1, "fake")
-    assert (row["grade"], row["model_calls"]) == ({"correct": 1}, 2)
+    assert (row["grade"]["correct"], row["model_calls"]) == (1, 2)
     assert [c["agent"] for c in row["trace"]] == ["loop", "loop"]
     assert row["trace"][1]["reply"] == '{"action": "answer", "error": "E002"}'
     assert "2x + 3 = 5x" not in chat.seen[0][0]["content"]  # descriptions only after loading
@@ -71,7 +71,7 @@ def test_v2_loads_skill_then_answers():
 
 def test_v2_stops_after_max_turns():
     row = run_task(Scripted(*['{"action": "think"}'] * 4), "v2", TASK, CATALOG, 1, "fake")
-    assert (row["grade"], row["model_calls"]) == ({"correct": 0}, 4)
+    assert (row["grade"]["correct"], row["model_calls"]) == (0, 4)
 
 
 def test_correct_any_accepts_a_second_label():
