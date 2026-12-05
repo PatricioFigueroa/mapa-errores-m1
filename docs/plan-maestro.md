@@ -74,7 +74,7 @@ Un modelo puede proponer borradores para H2 y H4. No puede cerrarlos ni inventar
 | C0 | hecho | main | Fable | validador en verde |
 | P1 | hecho | main | Codex gpt-6-sol + Fable/Opus | afinado real: MAP@25 0,213 en partición 0 |
 | P2 | hecho (7 corridas, no 15) | main | Opus | MAP@25 0,208 ± 0,008; ver docs/results/ |
-| P3 | pendiente | | | |
+| P3 | en curso | p3-banco-verificador | Opus | conversor (`mapa_errores.guides`): 150 leídas, 138 al banco, 12 fuera por figura; banco valida contra el esquema. Verificador (`mapa_errores.verify`): 0 errores, 320/600 alternativas revisadas como matemática, defectos sembrados detectados 100 %. Falta: `check-latex.mjs`, `--only bank`, D7 (el ensayo entra como G10 provisional) |
 | P4 | pendiente | | | |
 | P5 | pendiente | | | |
 | W1 | hecho | main | Sonnet | visto en navegador |

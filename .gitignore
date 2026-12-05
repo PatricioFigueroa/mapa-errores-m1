@@ -1,5 +1,7 @@
 # data and generated artifacts never enter git (see AGENTS.md)
 data/eedi/
+# the Spanish bank stays local until decision D1 (authorship and publication rights)
+data/es/private/
 artifacts/
 ml/runs/
 ml/.uv-cache/
