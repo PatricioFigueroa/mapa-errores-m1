@@ -2,13 +2,15 @@
 # requires-python = ">=3.10"
 # dependencies = ["jsonschema>=4"]
 # ///
-"""Validate an artifact directory against the contracts.
+"""Validate an artifact directory or a single bank file against the contracts.
 
 Usage: uv run contracts/validate.py [ARTIFACT_DIR]   (default: contracts/fixtures)
+       uv run contracts/validate.py --only bank PATH
 Exits non-zero and prints every problem found.
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import math
@@ -31,18 +33,9 @@ def schema_errors(name: str, data: dict) -> list[str]:
     return [f"{name}.json: {'/'.join(map(str, e.path))}: {e.message}" for e in validator.iter_errors(data)]
 
 
-def validate(directory: Path) -> list[str]:
+def bank_errors(bank: dict, catalog_ids: set[str] | None = None) -> list[str]:
+    """Check a bank that has passed schema validation."""
     problems: list[str] = []
-    catalog, bank, manifest = (load(directory / f"{n}.json") for n in ("catalog", "bank", "manifest"))
-    for name, data in (("catalog", catalog), ("bank", bank), ("manifest", manifest)):
-        problems += schema_errors(name, data)
-    if problems:
-        return problems  # cross-checks below assume valid shapes
-
-    ids = [item["id"] for item in catalog["items"]]
-    if len(set(ids)) != len(ids):
-        problems.append("catalog.json: duplicate error ids")
-
     question_ids = [q["id"] for q in bank["questions"]]
     if len(set(question_ids)) != len(question_ids):
         problems.append("bank.json: duplicate question ids")
@@ -54,9 +47,26 @@ def validate(directory: Path) -> list[str]:
             scores = [t["score"] for t in tags]
             if scores != sorted(scores, reverse=True):
                 problems.append(f"bank.json: {q['id']}/{letter}: tags not sorted by score")
-            for t in tags:
-                if t["error"] not in ids:
-                    problems.append(f"bank.json: {q['id']}/{letter}: unknown error {t['error']}")
+            if catalog_ids is not None:
+                for t in tags:
+                    if t["error"] not in catalog_ids:
+                        problems.append(f"bank.json: {q['id']}/{letter}: unknown error {t['error']}")
+    return problems
+
+
+def validate(directory: Path) -> list[str]:
+    problems: list[str] = []
+    catalog, bank, manifest = (load(directory / f"{n}.json") for n in ("catalog", "bank", "manifest"))
+    for name, data in (("catalog", catalog), ("bank", bank), ("manifest", manifest)):
+        problems += schema_errors(name, data)
+    if problems:
+        return problems  # cross-checks below assume valid shapes
+
+    ids = [item["id"] for item in catalog["items"]]
+    catalog_ids = set(ids)
+    if len(catalog_ids) != len(ids):
+        problems.append("catalog.json: duplicate error ids")
+    problems += bank_errors(bank, catalog_ids)
 
     n, dim = len(ids), manifest["dim"]
     if manifest["n_catalog"] != n:
@@ -78,8 +88,31 @@ def validate(directory: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "fixtures"
-    found = validate(target)
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument(
+        "--only", choices=("bank",),
+        help="validate a single bank file and skip the unknown error ID check, which requires the catalogue",
+    )
+    parser.add_argument(
+        "path", nargs="?", type=Path, metavar="PATH",
+        help="artifact directory (default: contracts/fixtures) or bank file with --only bank",
+    )
+    args = parser.parse_args()
+    if args.only == "bank":
+        if args.path is None:
+            parser.error("--only bank requires a bank file path")
+        target = args.path
+        try:
+            bank = load(target)
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            found = [f"bank.json: {error}"]
+        else:
+            found = schema_errors("bank", bank)
+            if not found:
+                found = bank_errors(bank)
+    else:
+        target = args.path or HERE / "fixtures"
+        found = validate(target)
     for line in found:
         print(line)
     print(f"{target}: {'OK' if not found else f'{len(found)} problem(s)'}")
