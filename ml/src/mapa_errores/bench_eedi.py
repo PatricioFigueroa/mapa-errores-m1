@@ -22,13 +22,15 @@ import pandas as pd
 # shortcut: keyword rules on SubjectName, checked in this order; a few subjects land in the
 # wrong area. Good enough to split knowledge three ways; refine if a result depends on it.
 AREAS = [
+    # statistics and graphs of data first, so "Bar Graphs" or "Time Series and Line Graphs" are not algebra
+    ("geometry-data", (r"Bar|Pie|Pictogram|Time Series|Real Life Graphs|Frequency|Data|Average|Range|Probability"
+                       r"|Events|Venn|Tree")),
     ("algebra", (r"Equation|Expression|Sequence|Function|Quadratic|Bracket|Factoris|Formula|Substitution|Algebra"
                 r"|Inequalit|Simultaneous|Gradient|Line|Linear|Indices|Cubics|Exponentials|Completing|Two Squares"
                 r"|Multiplying Terms|Like Terms|Trial and Improvement|Graph|Proof")),
     ("geometry-data", (r"Area|Angle|Shape|Reflection|Rotation|Translation|Volume|Quadrilateral|Polygon|Triangle|Net"
                       r"|Perimeter|Circle|Symmetry|3D|2D|Co-ordinate|Bearing|Construct|Congruen|Prism|Enlargement"
-                      r"|Scale Factor|Units|Time|Pythagoras|SOHCAHTOA|Trigonometric|Missing Lengths|Measuring"
-                      r"|Average|Range|Pie|Pictogram|Bar|Frequency|Data|Probability|Events|Venn|Tree")),
+                      r"|Scale Factor|Units|Time|Pythagoras|SOHCAHTOA|Trigonometric|Missing Lengths|Measuring")),
 ]
 
 
@@ -36,7 +38,7 @@ def area_of(subject: str) -> str:
     return next((name for name, pattern in AREAS if re.search(pattern, subject)), "number")
 
 
-def build(train: pd.DataFrame, mapping: pd.DataFrame, n_candidates: int = 20, seed: int = 0) -> tuple[list, list]:
+def build(train: pd.DataFrame, mapping: pd.DataFrame, n_candidates: int = 21, seed: int = 0) -> tuple[list, list]:
     rows = []
     for q in train.itertuples(index=False):
         options = {k: str(getattr(q, f"Answer{k}Text")) for k in "ABCD"}
@@ -57,16 +59,20 @@ def build(train: pd.DataFrame, mapping: pd.DataFrame, n_candidates: int = 20, se
     for e in catalog:
         by_area.setdefault(e["group"], []).append(e["id"])
 
+    # The same number of candidates from every area, the gold one counted in its own, so the
+    # make-up of the shortlist says nothing about where the answer is. The area is not shown in
+    # the prompt (context ""); it only drives --limit's spread.
     tasks = []
-    own_share = n_candidates // 2
+    per_area = n_candidates // len(by_area)
+    gold_area = {e["id"]: e["group"] for e in catalog}
     for r in rows:
         rng = random.Random(f"{seed}-{r['id']}")
-        own = [m for m in by_area[r["area"]] if m != r["gold"]]
-        other = [m for a, ms in by_area.items() if a != r["area"] for m in ms if m != r["gold"]]
-        picked = rng.sample(own, min(own_share, len(own)))
-        picked += rng.sample(other, min(n_candidates - 1 - len(picked), len(other)))
-        tasks.append({**{k: v for k, v in r.items() if k != "area"}, "topic": r["area"], "golds": [r["gold"]],
-                      "candidates": sorted([r["gold"], *picked], key=lambda m: int(m[1:]))})
+        picked = [r["gold"]]
+        for area, ids in sorted(by_area.items()):
+            pool = [m for m in ids if m != r["gold"]]
+            picked += rng.sample(pool, min(per_area - (area == gold_area[r["gold"]]), len(pool)))
+        tasks.append({**{k: v for k, v in r.items() if k != "area"}, "topic": r["area"], "context": "",
+                      "golds": [r["gold"]], "candidates": sorted(picked, key=lambda m: int(m[1:]))})
     return tasks, catalog
 
 
@@ -74,8 +80,10 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data", type=Path, required=True, help="folder with train.csv and misconception_mapping.csv")
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--candidates", type=int, default=20)
+    ap.add_argument("--candidates", type=int, default=21, help="shortlist size, split evenly across the three areas")
     args = ap.parse_args(argv)
+    if args.candidates < 3:
+        ap.error("--candidates must be at least 3 (one per area)")
     tasks, catalog = build(pd.read_csv(args.data / "train.csv"), pd.read_csv(args.data / "misconception_mapping.csv"),
                            args.candidates)
     args.out.mkdir(parents=True, exist_ok=True)

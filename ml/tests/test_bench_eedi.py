@@ -11,7 +11,24 @@ FIXTURE = Path(__file__).parent / "fixtures" / "eedi"  # invented rows in the Ee
 def test_area_rules():
     assert area_of("Linear Equations") == "algebra"
     assert area_of("Area of Simple Shapes") == "geometry-data"
+    assert area_of("Block Graphs and Bar Charts") == "geometry-data"
+    assert area_of("Time Series and Line Graphs") == "geometry-data"
     assert area_of("Place Value") == "number"
+
+
+def test_shortlist_has_the_same_count_from_every_area():
+    subjects = ["Place Value", "Linear Equations", "Area of Simple Shapes"]
+    train = pd.DataFrame([
+        {"QuestionId": q, "SubjectName": subjects[q % 3], "CorrectAnswer": "A", "QuestionText": "invented",
+         **{f"Answer{k}Text": k for k in "ABCD"},
+         "MisconceptionAId": None, "MisconceptionBId": 3 * q, "MisconceptionCId": 3 * q + 1, "MisconceptionDId": 3 * q + 2}
+        for q in range(30)])
+    mapping = pd.DataFrame({"MisconceptionId": range(90), "MisconceptionName": [f"m{i}" for i in range(90)]})
+    tasks, catalog = build(train, mapping, n_candidates=9)
+    group = {e["id"]: e["group"] for e in catalog}
+    for t in tasks:
+        counts = sorted(sum(group[c] == a for c in t["candidates"]) for a in set(group.values()))
+        assert counts == [3, 3, 3] and t["gold"] in t["candidates"] and t["context"] == ""
 
 
 def test_build_gives_each_task_its_gold_among_candidates():
