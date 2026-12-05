@@ -63,6 +63,8 @@ def test_v2_loads_skill_then_answers():
     chat = Scripted('{"action": "load_skill", "skill": "numeros-algebra"}', '{"action": "answer", "error": "E002"}')
     row = run_task(chat, "v2", TASK, CATALOG, 1, "fake")
     assert (row["grade"], row["model_calls"]) == ({"correct": 1}, 2)
+    assert [c["agent"] for c in row["trace"]] == ["loop", "loop"]
+    assert row["trace"][1]["reply"] == '{"action": "answer", "error": "E002"}'
     assert "2x + 3 = 5x" not in chat.seen[0][0]["content"]  # descriptions only after loading
     assert "2x + 3 = 5x" in chat.seen[1][-1]["content"]
 

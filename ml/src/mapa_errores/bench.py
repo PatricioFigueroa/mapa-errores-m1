@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 import urllib.error
@@ -80,14 +81,19 @@ class Usage:
     tokens_in: int = 0
     tokens_out: int = 0
     by_agent: dict = field(default_factory=dict)
+    trace: list = field(default_factory=list)
 
-    def add(self, agent: str, tin: int, tout: int):
+    def call(self, chat, agent: str, messages: list[dict]) -> str:
+        """Every model call goes through here, so counts and the trace cannot drift apart."""
+        text, tin, tout = chat(messages)
         self.calls += 1
         self.tokens_in += tin
         self.tokens_out += tout
         a = self.by_agent.setdefault(agent, {"calls": 0, "input_tokens": 0})
         a["calls"] += 1
         a["input_tokens"] += tin
+        self.trace.append({"agent": agent, "messages": messages, "reply": text, "in_tokens": tin, "out_tokens": tout})
+        return text
 
 
 class OpenAIChat:
@@ -104,6 +110,40 @@ class OpenAIChat:
         return body["choices"][0]["message"]["content"] or "", usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
 
 
+class CodexChat:
+    """A ChatGPT-plan model through the Codex CLI (`codex exec`), one process per call.
+    shortcut: Codex adds its own system prompt, so in_tokens include that overhead; compare
+    tokens only between runs on the same backend. Use an API backend for token claims."""
+
+    def __init__(self, model: str, effort: str = "low", workdir: Path | None = None):
+        self.model, self.effort = model, effort
+        self.workdir = workdir or Path(os.environ.get("TEMP", ".")) / "bench-codex"  # empty dir: no repo to read
+        self.workdir.mkdir(parents=True, exist_ok=True)
+
+    def __call__(self, messages: list[dict]) -> tuple[str, int, int]:
+        transcript = "\n\n".join(f"[{m['role'].upper()}]\n{m['content']}" for m in messages)
+        prompt = (f"{transcript}\n\n[INSTRUCCIÓN]\nEscribe solo el siguiente mensaje del asistente en esta conversación. "
+                  "No ejecutes comandos ni leas archivos.")
+        cmd = ["codex", "exec", "-m", self.model, "-c", f"model_reasoning_effort={self.effort}", "-s", "read-only",
+               "--skip-git-repo-check", "--json", "-"]
+        p = subprocess.run(cmd, check=False, input=prompt, capture_output=True, text=True, encoding="utf-8", cwd=self.workdir,
+                           timeout=600, shell=sys.platform == "win32")  # codex is a .cmd shim on Windows
+        text, tin, tout = "", 0, 0
+        for line in p.stdout.splitlines():
+            try:
+                e = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if e.get("type") == "item.completed" and e.get("item", {}).get("type") == "agent_message":
+                text = e["item"]["text"]
+            elif e.get("type") == "turn.completed":
+                u = e.get("usage") or {}
+                tin, tout = u.get("input_tokens", 0), u.get("output_tokens", 0)
+        if p.returncode != 0 and not text:
+            raise urllib.error.URLError(f"codex exited {p.returncode}")
+        return text, tin, tout
+
+
 def parse_json(text: str) -> dict:
     """First JSON object in the reply; small models often wrap it in prose or code fences."""
     m = re.search(r"\{.*?\}", text, re.DOTALL)
@@ -116,8 +156,7 @@ def parse_json(text: str) -> dict:
 def ask(chat, usage: Usage, agent: str, messages: list[dict], key: str, valid: set[str]) -> str | None:
     """One call, plus one retry when the answer is not a valid value: the same verifier for every variant."""
     for _ in range(2):
-        text, tin, tout = chat(messages)
-        usage.add(agent, tin, tout)
+        text = usage.call(chat, agent, messages)
         value = parse_json(text).get(key)
         if value in valid:
             return value
@@ -156,8 +195,7 @@ def v2_loop(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
         {"role": "user", "content": item_text(t)}]
     ids = {e["id"] for e in catalog}
     for _ in range(MAX_LOOP_TURNS):
-        text, tin, tout = chat(msgs)
-        usage.add("loop", tin, tout)
+        text = usage.call(chat, "loop", msgs)
         reply = parse_json(text)
         msgs = msgs + [{"role": "assistant", "content": text}]
         if reply.get("action") == "answer" and reply.get("error") in ids:
@@ -182,7 +220,8 @@ def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: 
     except (urllib.error.URLError, TimeoutError, KeyError) as e:  # a harness error is not a wrong answer; compare.py skips it
         row |= {"status": "error", "error": type(e).__name__}
     row |= {"latency_s": round(time.perf_counter() - start, 3), "in_tokens": usage.tokens_in,
-            "out_tokens": usage.tokens_out, "model_calls": usage.calls, "by_agent": usage.by_agent}
+            "out_tokens": usage.tokens_out, "model_calls": usage.calls, "by_agent": usage.by_agent,
+            "trace": usage.trace}
     return row
 
 
@@ -207,7 +246,9 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--flow", type=Path, required=True)
     r.add_argument("--reps", type=int, default=2)
     r.add_argument("--limit", type=int, help="only the first N tasks (a pilot)")
-    r.add_argument("--base-url", required=True)
+    r.add_argument("--backend", choices=("openai", "codex"), default="openai",
+                   help="openai: any OpenAI-compatible endpoint (--base-url); codex: the Codex CLI with a ChatGPT plan")
+    r.add_argument("--base-url", default="http://localhost:11434/v1")
     r.add_argument("--model", required=True)
     r.add_argument("--api-key-env", help="name of the environment variable that holds the key")
     args = ap.parse_args(argv)
@@ -228,13 +269,18 @@ def main(argv: list[str] | None = None) -> int:
     key = os.environ.get(args.api_key_env) if args.api_key_env else None
     if args.api_key_env and not key:
         ap.error(f"environment variable {args.api_key_env} is not set")
-    chat = OpenAIChat(args.base_url, args.model, key)
+    chat = CodexChat(args.model) if args.backend == "codex" else OpenAIChat(args.base_url, args.model, key)
     out = args.flow / args.variant / "results.jsonl"
-    out.parent.mkdir(parents=True, exist_ok=True)
+    traces = out.parent / "traces"
+    traces.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8") as f:
         for rep in range(1, args.reps + 1):
             for task in tasks:
                 row = run_task(chat, args.variant, task, catalog, rep, args.model)
+                trace = row.pop("trace")
+                (traces / f"{task['id']}-rep{rep}.json").write_text(
+                    json.dumps({"task": task["id"], "gold": task["gold"], "calls": trace}, ensure_ascii=False, indent=1),
+                    encoding="utf-8")
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
                 f.flush()
                 print(f"{args.variant} rep{rep} {task['id']} {row['status']} correct={row.get('grade', {}).get('correct')} "
