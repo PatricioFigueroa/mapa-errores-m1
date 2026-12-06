@@ -71,6 +71,38 @@ Diferencia por tarea (promedio de las dos repeticiones), con IC95% bootstrap y p
 - Son 60 preguntas, un modelo y una corrida. Sirven para descartar que un router con especialistas mejore esta tarea. No permiten afirmar que v0 y v2 sean equivalentes: el intervalo va de −14 a +5 puntos.
 - La revisión cruzada (gpt-6.2-sol) confirmó los conteos de ruteo y de skills. También señaló que el McNemar sobre repeticiones las trata como independientes, por eso la prueba primaria es la permutación por pregunta.
 
+### Eedi: tamaño de la lista de candidatos
+
+Mismas 60 preguntas y mismo distractor, con 21, 100 y 300 candidatos de BM25. Dos repeticiones por K.
+
+| K | Etiqueta insertada | v0 | v1 | v2 | v1 − v0 (p) | v2 − v0 (p) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 21 | 44/60 | 69% | 52% | 65% | −17,5 (0,005) | −4,2 (0,51) |
+| 100 | 31/60 | 53% | 42% | 51% | −11,7 (0,05) | −2,5 (0,77) |
+| 300 | 25/60 | 37% | 34% | 40% | −2,5 (0,77) | +3,3 (0,57) |
+
+- **Las tres variantes pierden acierto al crecer K, y la desventaja del router se achica.** Entre K=21 y K=300, la diferencia v1 − v0 cambió en +15 puntos (p=0,014, exploratorio).
+- **No se explica solo por la etiqueta insertada.** El cambio también aparece en las 16 preguntas donde BM25 recupera la etiqueta en todos los K, y en las 25 donde siempre se inserta. En las 16 preguntas siempre recuperadas, v0 baja de 21/32 a 10/32 aciertos y v1 se mantiene entre 9 y 14. Las listas están anidadas: cada lista más grande contiene a la más chica.
+- **Lectura:** una sola llamada se degrada más rápido que un especialista cuando la lista crece, como predice la tesis del kit. Pero en K=300 ninguna variante le gana con claridad a v0. Además, al crecer K también cambian las áreas que ve el router y el tamaño del grupo del especialista.
+- v2 cargó skills todavía menos: 32 de 120 casos en K=100 y 25 en K=300. Las áreas del catálogo se derivan de etiquetas que incluyen estas mismas preguntas, así que esto no es una evaluación con datos reservados.
+
+### Español con descripciones: etiquetas plata
+
+Es el único eje donde una skill carga conocimiento: el catálogo borrador tiene 74 entradas con descripción. No hay etiquetas de expertos. Dos modelos etiquetaron a ciegas las 42 preguntas de desarrollo, sin ver las etiquetas del otro: Claude Haiku (el borrador anterior, que admite varias etiquetas o ninguna) y gpt-6.2-sol con razonamiento alto (una etiqueta o null). De 126 distractores, Haiku etiquetó 65 y gpt-6.2-sol 40. De los 34 que etiquetaron ambos, coincidieron en 22, que forman el conjunto **plata**. La corrida usó los 71 distractores que etiquetó al menos uno de los dos, y cada respuesta se califica contra los tres juegos de etiquetas. **Las cifras son concordancia con etiquetas de modelos, no acierto.**
+
+| Etiquetas | v0 | v1 | v2 | v2 − v0 |
+|---|---:|---:|---:|---:|
+| Plata (22 distractores, 20 preguntas) | 22/44 | 24/44 | 30/44 | +18 puntos, p≈0,06 |
+| gpt-6.2-sol (40 distractores) | 33/80 | 31/80 | 43/80 | +12 puntos, p entre 0,06 y 0,11 |
+| Haiku, cualquiera de sus etiquetas (65) | 46/130 | 54/130 | 53/130 | +4 a +5 puntos, p>0,3 |
+
+Los p salen de una permutación pareada agrupada por pregunta, porque los distractores de una misma pregunta no son independientes. El rango para gpt-6.2-sol se debe a que el análisis propio y la revisión cruzada agruparon distinto.
+
+- **v2 concuerda más con las etiquetas de gpt-6.2-sol y con la plata, sin llegar a significancia.** Con las de Haiku no hay diferencia. v1 queda a la par con v0: aquí el router acierta el grupo en 120 de 142 casos, porque solo hay dos grupos.
+- v2 cargó una skill en 62 de 142 casos, más que en Eedi, y cargó el grupo de la etiqueta en 51.
+- **Posible circularidad:** gpt-6.2-sol y gpt-6-luna son del mismo proveedor, y la plata se elige por acuerdo. En los 12 distractores donde los anotadores discrepan, v2 concuerda 3 veces menos con gpt-6.2-sol y 4 veces más con Haiku que v0. Estos datos no permiten medir ese sesgo.
+- **Lo que se puede afirmar:** en el conjunto de desarrollo, el loop con skills concuerda algo más con etiquetas de modelos. Falta medir el acierto contra etiquetas del autor y el efecto de cargar la skill en sí.
+
 ### Tokens
 
 Codex agrega su propio system prompt, unos 21 mil tokens de entrada por llamada, así que las cifras crudas reflejan sobre todo cuántas llamadas hace cada variante. Restando ese sobrecosto, el prompt propio por tarea en Eedi queda en el orden de 0,5 a 1,3 mil tokens. Para afirmar algo sobre tokens hace falta un backend de API (`--backend openai`).
@@ -79,7 +111,7 @@ Codex agrega su propio system prompt, unos 21 mil tokens de entrada por llamada,
 
 Según la revisión cruzada con gpt-6.2-sol y el análisis propio:
 
-1. **Etiquetas en español hechas por el autor**, a ciegas en el conjunto de prueba. Sin eso, el eje en español solo mide concordancia con un modelo.
+1. **Etiquetas en español hechas por el autor**, a ciegas en el conjunto de prueba. Es el eje donde v2 muestra una señal (ver etiquetas plata), y sin esas etiquetas solo mide concordancia con modelos.
 2. **Candidatos difíciles en Eedi:** hecho con BM25 (ver arriba). Falta un recuperador con mejor cobertura que el 20% de BM25, para que la etiqueta no tenga que insertarse y no resalte.
 3. **Diseño pareado:** unas 220 preguntas reservadas, un distractor por pregunta, tres repeticiones intercaladas y un contraste primario fijado de antemano (McNemar exacto o permutación pareada, con IC95% por pregunta). En la versión actual, una sola tarea mueve entre 3 y 7 puntos.
 4. **Ablaciones:** v2 sin skills, un router determinista por tema y la posición de los candidatos contrabalanceada.
