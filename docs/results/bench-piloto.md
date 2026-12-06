@@ -117,6 +117,42 @@ Según la revisión cruzada con gpt-6.2-sol y el análisis propio:
 4. **Ablaciones:** v2 sin skills, un router determinista por tema y la posición de los candidatos contrabalanceada.
 5. **Tokens con un backend de API**, comparados siempre dentro del mismo backend y modelo.
 
+## Comparación con la primera sugerencia del buscador
+
+La nueva modalidad permite medir cuánto cambia el resultado cuando un modelo revisa la lista
+que devolvería el buscador. Se puede usar BM25, E5 base o el checkpoint afinado. Para la prueba
+en español, preparar las tareas con las preguntas reservadas y las etiquetas docentes una vez
+cerrados el catálogo y la pauta. Elegir K en desarrollo. Si se evalúa en Eedi, el checkpoint
+y los grupos del catálogo deben haberse construido sin las preguntas del fold evaluado.
+
+Desde `ml/`, este ejemplo ejecutable usa exclusivamente los datos **inventados** del repositorio:
+
+```sh
+uv run python -m mapa_errores.bench_eedi --data tests/fixtures/eedi --out ../artifacts/fixture
+uv run python -m mapa_errores.bench shortlist --tasks ../artifacts/fixture/tasks.jsonl --catalog ../artifacts/fixture/catalog.json --k 2 --out ../artifacts/fixture/natural.jsonl
+```
+
+El segundo comando vuelve a ordenar todos los nombres del catálogo, descarta cualquier lista
+previa y conserva los primeros K en el orden del buscador. Imprime cuántas tareas tienen una
+etiqueta aceptada en primera posición (`top1_hits`) y entre las K (`recovered`). Para evaluar
+un checkpoint, agregar `--encoder RUTA_AL_CHECKPOINT` al segundo comando y usar otro archivo de
+salida. Las preguntas y los archivos de resultados reales se mantienen fuera de git.
+
+Con un modelo ya disponible en un endpoint local compatible con OpenAI, ejecutar por ejemplo:
+
+```sh
+uv run python -m mapa_errores.bench run --tasks ../artifacts/fixture/natural.jsonl --catalog ../artifacts/fixture/catalog.json --variant v0 --flow ../artifacts/fixture/run --model NOMBRE_DEL_MODELO_LOCAL --reps 2
+```
+
+Usar el mismo archivo de candidatos para v0, v1 y v2. Cada fila conserva la primera sugerencia
+del buscador y la respuesta del selector. El resumen final cuenta, para los mismos intentos
+completados, cuántos errores corrige (`fixed`) y cuántos aciertos pierde (`broken`). La diferencia
+de acierto es `(fixed - broken) / completed` cuando hay intentos completados. Se acepta cualquiera
+de las etiquetas válidas del distractor. Si ninguna entra en la lista, el caso sigue contando.
+Los fallos de conexión o ejecución se reportan por separado. Para inferencia estadística, las repeticiones de la misma
+pregunta deben agruparse antes de estimar incertidumbre. Estos comandos implementan la comparación;
+el resultado en preguntas reales en español queda pendiente de la anotación docente.
+
 ## Privacidad y licencias
 
 - Las tareas, trazas y resultados viven en `data/es/private/` y `data/eedi/`, que están fuera de git. Este informe solo tiene cifras agregadas.

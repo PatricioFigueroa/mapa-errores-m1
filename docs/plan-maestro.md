@@ -75,7 +75,7 @@ Un modelo puede proponer borradores para H2 y H4. No puede cerrarlos ni inventar
 | P1 | hecho | main | Codex gpt-6-sol + Fable/Opus | afinado real: MAP@25 0,213 en partición 0 |
 | P2 | hecho (7 corridas, no 15) | main | Opus | MAP@25 0,208 ± 0,008; ver docs/results/ |
 | P3 | hecho | p3-banco-verificador | Opus + Codex gpt-6.2-sol | 150 leídas, 138 al banco (42 dev, 96 test), 12 fuera por figura; `--only bank` OK; `check-latex` 1240 fórmulas sin fallos (corrigió `\$` de pesos en el componente web); verificador 0 errores, 320/600 alternativas como matemática; servidor MCP del verificador (mcpfs sin probar: no hay WSL) |
-| P4 | pendiente | | | |
+| P4 | en desarrollo | pkg/p4-retrieval-comparison | Codex | Comparación pareada con la primera sugerencia de BM25/E5 implementada en el benchmark. Pendientes las etiquetas docentes y la evaluación reservada en español. |
 | P5 | pendiente | | | |
 | W1 | hecho | main | Sonnet | visto en navegador |
 | W2 | fusionado sin verificar | main | Codex gpt-6-luna | pruebas y build nunca corrieron |

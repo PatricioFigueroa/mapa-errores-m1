@@ -30,6 +30,8 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from mapa_errores.bench_retrieval import paired_counts, shortlist_tasks
+
 # Topic of an item -> knowledge group. Each group becomes a specialist (v1) or a skill (v2).
 GROUPS = {
     "numeros-algebra": ["potencias-raices", "algebra", "proporcionalidad", "ecuaciones-inecuaciones", "sistemas"],
@@ -251,6 +253,11 @@ VARIANTS = {"v0": v0_single, "v1": v1_router, "v2": v2_loop}
 def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: str) -> dict:
     usage, start = Usage(), time.perf_counter()
     row = {"prompt_id": t["id"], "rep": rep, "model": model, "tags": [t["topic"]]}
+    if "retriever" in t:
+        candidates = t["candidates"]
+        golds = set(t.get("golds", [t["gold"]]))
+        row["retrieval"] = {"name": t["retriever"], "k": len(candidates), "top1": candidates[0],
+                            "top1_hit": candidates[0] in golds, "recovered": bool(golds.intersection(candidates))}
     if "candidates" in t:  # a shortlist per task (Eedi's catalogue is too large for one prompt)
         wanted = set(t["candidates"])
         catalog = [e for e in catalog if e["id"] in wanted]
@@ -295,6 +302,12 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--labels", type=Path, required=True, help='{"labels": {"G01-02": {"B": [{"error": "E003"}]}}}')
     t.add_argument("--catalog", type=Path, required=True)
     t.add_argument("--out", type=Path, required=True)
+    s = sub.add_parser("shortlist", help="rank the full catalogue with BM25 or an E5 checkpoint, without adding labels")
+    s.add_argument("--tasks", type=Path, required=True)
+    s.add_argument("--catalog", type=Path, required=True)
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--k", type=int, required=True)
+    s.add_argument("--encoder", help="E5 model or checkpoint used by the retriever (default: BM25)")
     r = sub.add_parser("run", help="run one variant and write <flow>/<variant>/results.jsonl")
     r.add_argument("--tasks", type=Path, required=True)
     r.add_argument("--catalog", type=Path, required=True)
@@ -320,8 +333,31 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     tasks = [json.loads(line) for line in args.tasks.read_text(encoding="utf-8").splitlines() if line.strip()]
-    tasks = spread(tasks, args.limit) if args.limit else tasks
     catalog = _read_json(args.catalog)["items"]
+    if args.cmd == "shortlist":
+        from mapa_errores.retrieve import BM25Retriever, EmbeddingRetriever
+
+        if args.k < 1 or not tasks or not catalog:
+            ap.error("shortlist requires a positive --k, tasks and a nonempty catalogue")
+        if args.out.resolve() == args.tasks.resolve() or args.out.resolve() == args.catalog.resolve():
+            ap.error("--out must differ from the input paths")
+        retriever = EmbeddingRetriever(args.encoder) if args.encoder else BM25Retriever()
+        prepared = shortlist_tasks(tasks, catalog, retriever, args.encoder or "bm25", args.k)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text("".join(json.dumps(t, ensure_ascii=False) + "\n" for t in prepared), encoding="utf-8")
+        recovered = top1_hits = 0
+        for task in prepared:
+            golds = set(task.get("golds", [task["gold"]]))
+            top1_hits += task["candidates"][0] in golds
+            recovered += bool(golds.intersection(task["candidates"]))
+        print(json.dumps({"tasks": len(prepared), "top1_hits": top1_hits, "recovered": recovered}))
+        return 0
+
+    tasks = spread(tasks, args.limit) if args.limit else tasks
+    catalog_ids = {entry["id"] for entry in catalog}
+    for task in tasks:
+        if "retriever" in task and (not task.get("candidates") or not catalog_ids.issuperset(task["candidates"])):
+            ap.error(f"{task['id']}: supply the catalogue used to generate the shortlist")
     key = os.environ.get(args.api_key_env) if args.api_key_env else None
     if args.api_key_env and not key:
         ap.error(f"environment variable {args.api_key_env} is not set")
@@ -341,6 +377,9 @@ def main(argv: list[str] | None = None) -> int:
                 f.flush()
                 print(f"{args.variant} rep{rep} {task['id']} {row['status']} correct={row.get('grade', {}).get('correct')} "
                       f"calls={row['model_calls']}", flush=True)
+    if tasks and all("retriever" in task for task in tasks):
+        with out.open(encoding="utf-8") as results:
+            print(json.dumps(paired_counts(json.loads(line) for line in results)))
     return 0
 
 
