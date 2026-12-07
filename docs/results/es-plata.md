@@ -31,6 +31,19 @@ Catálogo completo de 74 errores. Acierto en primera posición y presencia de la
 
 El afinado con datos en inglés mejora la búsqueda en el catálogo en español con los dos juegos de etiquetas. Esto no tiene la circularidad del selector, porque ningún buscador participó en el etiquetado.
 
+## Selector sobre la lista del buscador (preguntas reservadas)
+
+Una llamada a gpt-6-luna elige entre los 10 primeros candidatos del buscador afinado, en las 66 alternativas reservadas con plata (todos), con dos repeticiones (132 intentos, ningún fallo):
+
+| Etiquetas | Primera sugerencia del buscador | Selector |
+|---|---:|---:|
+| Plata (todos), 66 alternativas | 22,7% | **51,5%** (+28,8 puntos; IC95% por pregunta de +17,4 a +40,9) |
+| Plata (sin luna), 29 de esas alternativas | 27,6% | **63,8%** |
+
+- El selector corrigió 42 intentos en que la primera sugerencia fallaba y perdió 4.
+- Cuando la etiqueta está entre los 10, la elige en el 82,9% de los intentos.
+- gpt-6-luna participó en el etiquetado de plata (todos), así que esa cifra puede estar inflada. Con plata (sin luna), que no depende de gpt-6-luna, la mejora se mantiene.
+
 ## Selector sobre la lista del buscador (desarrollo, exploratorio)
 
 En las 71 alternativas de desarrollo con alguna etiqueta de Haiku o de gpt-6.2-sol, una llamada a gpt-6-luna que elige entre los 10 primeros del buscador afinado acertó 33,8%, contra 11,3% de la primera sugerencia (+22,5 puntos, IC95% por pregunta de +12,0 a +33,8). Como gpt-6.2-sol es del mismo proveedor que el selector, esta cifra puede estar inflada.
