@@ -18,7 +18,8 @@ from mapa_errores.train import finetune
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=Path, required=True)
-    parser.add_argument("--fold", type=int, default=0, help="held-out fold; -1 trains on every pair and skips evaluation")
+    parser.add_argument("--fold", type=int, choices=range(-1, 5), default=0,
+                        help="held-out fold; -1 trains on every pair and skips evaluation")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--no-fp16", action="store_true")
