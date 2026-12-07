@@ -18,7 +18,7 @@ from mapa_errores.train import finetune
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", type=Path, required=True)
-    parser.add_argument("--fold", type=int, default=0)
+    parser.add_argument("--fold", type=int, default=0, help="held-out fold; -1 trains on every pair and skips evaluation")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--no-fp16", action="store_true")
@@ -39,6 +39,9 @@ def main() -> None:
         max_seq_length=args.max_seq_length, mini_batch_size=args.mini_batch_size,
     )
     minutes = (time.monotonic() - start) / 60
+    if args.fold < 0:  # all pairs: the model for Spanish and export, nothing held out to score
+        print(f"trained on {len(train)} pairs in {minutes:.1f} min; weights in {model_dir}")
+        return
     retriever = EmbeddingRetriever(str(model_dir))
     retriever.fit(list(catalog.name))
     result = evaluate(retriever, test, catalog, train)

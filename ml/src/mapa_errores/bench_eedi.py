@@ -19,7 +19,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from mapa_errores.data import load_pairs
 from mapa_errores.retrieve import BM25Retriever
+from mapa_errores.split import assign_folds
 
 # shortcut: keyword rules on SubjectName, checked in this order; a few subjects land in the
 # wrong area. Good enough to split knowledge three ways; refine if a result depends on it.
@@ -41,7 +43,11 @@ def area_of(subject: str) -> str:
 
 
 def build(train: pd.DataFrame, mapping: pd.DataFrame, n_candidates: int = 21, seed: int = 0,
-          negatives: str = "bm25", one_per_question: bool = False) -> tuple[list, list]:
+          negatives: str = "bm25", one_per_question: bool = False,
+          held_out: set[int] | None = None) -> tuple[list, list]:
+    """held_out: question ids of one evaluation fold. Tasks then come only from those questions, the
+    catalogue keeps every misconception (not just the labelled ones) and areas are voted by the other
+    questions, so neither the catalogue nor its groups reveal the evaluated labels."""
     rows = []
     for q in train.itertuples(index=False):
         options = {k: str(getattr(q, f"Answer{k}Text")) for k in "ABCD"}
@@ -52,12 +58,29 @@ def build(train: pd.DataFrame, mapping: pd.DataFrame, n_candidates: int = 21, se
             rows.append({"id": f"Q{q.QuestionId}-{k}", "area": area_of(q.SubjectName), "stem": q.QuestionText,
                          "options": options, "answer": q.CorrectAnswer, "chosen": k, "gold": f"M{int(mid)}"})
 
+    def question(r: dict) -> int:
+        return int(r["id"].rsplit("-", 1)[0][1:])
+
     votes: dict[str, Counter] = {}
     for r in rows:
-        votes.setdefault(r["gold"], Counter())[r["area"]] += 1
+        if held_out is None or question(r) not in held_out:
+            votes.setdefault(r["gold"], Counter())[r["area"]] += 1
     names = {f"M{m.MisconceptionId}": m.MisconceptionName for m in mapping.itertuples(index=False)}
-    catalog = [{"id": mid, "topic": c.most_common(1)[0][0], "group": c.most_common(1)[0][0], "name": names[mid]}
-               for mid, c in sorted(votes.items(), key=lambda kv: int(kv[0][1:]))]
+    ids = sorted(votes if held_out is None else names, key=lambda m: int(m[1:]))
+    catalog = [{"id": mid, "name": names[mid]} | ({"topic": votes[mid].most_common(1)[0][0]} if mid in votes else {})
+               for mid in ids]
+    voted = [e for e in catalog if "topic" in e]
+    unvoted = [e for e in catalog if "topic" not in e]
+    if unvoted:  # shortcut: area of the most similar voted name by BM25; a learned area model would do better
+        retriever = BM25Retriever()
+        retriever.fit([e["name"] for e in voted])
+        nearest, _ = retriever.rank([e["name"] for e in unvoted], k=1)
+        for e, (i,) in zip(unvoted, nearest, strict=True):
+            e["topic"] = voted[i]["topic"]
+    for e in catalog:
+        e["group"] = e["topic"]
+    if held_out is not None:
+        rows = [r for r in rows if question(r) in held_out]
     by_area: dict[str, list[str]] = {}
     for e in catalog:
         by_area.setdefault(e["group"], []).append(e["id"])
@@ -117,11 +140,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--negatives", choices=("bm25", "random"), default="bm25",
                     help="bm25: hard negatives retrieved blind to the label; random: even split across areas")
     ap.add_argument("--one-per-question", action="store_true", help="one distractor per question (independent tasks)")
+    ap.add_argument("--fold", type=int, choices=range(5),
+                    help="only the questions of this fold (the split scripts/train.py uses), with the full catalogue; "
+                         "pair it with the checkpoint trained with the same --fold")
     args = ap.parse_args(argv)
     if args.candidates < 3:
         ap.error("--candidates must be at least 3 (one per area)")
+    held_out = None
+    if args.fold is not None:
+        pairs = load_pairs(args.data)
+        held_out = set(pairs.question_id[assign_folds(pairs) == args.fold].astype(int))
     tasks, catalog = build(pd.read_csv(args.data / "train.csv"), pd.read_csv(args.data / "misconception_mapping.csv"),
-                           args.candidates, negatives=args.negatives, one_per_question=args.one_per_question)
+                           args.candidates, negatives=args.negatives, one_per_question=args.one_per_question,
+                           held_out=held_out)
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "tasks.jsonl").write_text("".join(json.dumps(t, ensure_ascii=False) + "\n" for t in tasks),
                                           encoding="utf-8")

@@ -119,39 +119,24 @@ Según la revisión cruzada con gpt-6.2-sol y el análisis propio:
 
 ## Comparación con la primera sugerencia del buscador
 
-La nueva modalidad permite medir cuánto cambia el resultado cuando un modelo revisa la lista
-que devolvería el buscador. Se puede usar BM25, E5 base o el checkpoint afinado. Para la prueba
-en español, preparar las tareas con las preguntas reservadas y las etiquetas docentes una vez
-cerrados el catálogo y la pauta. Elegir K en desarrollo. Si se evalúa en Eedi, el checkpoint
-y los grupos del catálogo deben haberse construido sin las preguntas del fold evaluado.
+Esta modalidad mide la tarea completa: el buscador ordena el catálogo entero, se toman sus primeros K sin insertar la etiqueta correcta y un modelo elige entre ellos. Si la etiqueta no entra en la lista, el caso cuenta como fallo. Así se ve si el modelo corrige la primera sugerencia del buscador o la empeora. Sirve con BM25, con E5 base o con un checkpoint afinado.
 
-Desde `ml/`, este ejemplo ejecutable usa exclusivamente los datos **inventados** del repositorio:
+Reglas para que la medida sea válida:
+
+- **Eedi:** construir las tareas con `--fold F` y usar el checkpoint entrenado con el mismo `--fold F` (`scripts/train.py --fold F --keep-model`). Con `--fold`, las tareas salen solo de las preguntas de ese fold, el catálogo trae los 2.587 errores (no solo los etiquetados) y las áreas se votan con las otras preguntas. Sin `--fold`, el catálogo tiene solo los errores etiquetados y la búsqueda sale más fácil que en `docs/results/`.
+- **Español:** usar las preguntas reservadas con las etiquetas docentes, una vez cerrados el catálogo y la pauta. Elegir K en desarrollo.
+- El selector ve los candidatos en el orden del buscador (dentro de cada grupo en v0 y v2). En v1, un error del router cuenta como acierto perdido: es parte del costo de esa arquitectura.
+- `run` rechaza un catálogo distinto del que usó `shortlist`: cada tarea guarda un hash del catálogo.
+
+Desde `ml/`, este ejemplo usa solo los datos **inventados** del repositorio:
 
 ```sh
 uv run python -m mapa_errores.bench_eedi --data tests/fixtures/eedi --out ../artifacts/fixture
 uv run python -m mapa_errores.bench shortlist --tasks ../artifacts/fixture/tasks.jsonl --catalog ../artifacts/fixture/catalog.json --k 2 --out ../artifacts/fixture/natural.jsonl
+uv run python -m mapa_errores.bench run --tasks ../artifacts/fixture/natural.jsonl --catalog ../artifacts/fixture/catalog.json --variant v0 --flow ../artifacts/fixture/run --model NOMBRE_DEL_MODELO --reps 2
 ```
 
-El segundo comando vuelve a ordenar todos los nombres del catálogo, descarta cualquier lista
-previa y conserva los primeros K en el orden del buscador. Imprime cuántas tareas tienen una
-etiqueta aceptada en primera posición (`top1_hits`) y entre las K (`recovered`). Para evaluar
-un checkpoint, agregar `--encoder RUTA_AL_CHECKPOINT` al segundo comando y usar otro archivo de
-salida. Las preguntas y los archivos de resultados reales se mantienen fuera de git.
-
-Con un modelo ya disponible en un endpoint local compatible con OpenAI, ejecutar por ejemplo:
-
-```sh
-uv run python -m mapa_errores.bench run --tasks ../artifacts/fixture/natural.jsonl --catalog ../artifacts/fixture/catalog.json --variant v0 --flow ../artifacts/fixture/run --model NOMBRE_DEL_MODELO_LOCAL --reps 2
-```
-
-Usar el mismo archivo de candidatos para v0, v1 y v2. Cada fila conserva la primera sugerencia
-del buscador y la respuesta del selector. El resumen final cuenta, para los mismos intentos
-completados, cuántos errores corrige (`fixed`) y cuántos aciertos pierde (`broken`). La diferencia
-de acierto es `(fixed - broken) / completed` cuando hay intentos completados. Se acepta cualquiera
-de las etiquetas válidas del distractor. Si ninguna entra en la lista, el caso sigue contando.
-Los fallos de conexión o ejecución se reportan por separado. Para inferencia estadística, las repeticiones de la misma
-pregunta deben agruparse antes de estimar incertidumbre. Estos comandos implementan la comparación;
-el resultado en preguntas reales en español queda pendiente de la anotación docente.
+`shortlist` imprime cuántas tareas tienen una etiqueta aceptada en primera posición (`top1_hits`) y entre las K (`recovered`). Para un checkpoint, agregar `--encoder RUTA_AL_CHECKPOINT`. `run` imprime, sobre los intentos completados de esa variante, cuántos errores corrige el selector (`fixed`) y cuántos aciertos pierde (`broken`). La diferencia de acierto es `(fixed - broken) / completed`, y se acepta cualquiera de las etiquetas válidas del distractor. Los fallos de conexión van aparte, así que `completed`, `recovered` y `baseline_hits` son por variante y no se comparan directo con lo que imprime `shortlist`. Para la incertidumbre, agrupar las repeticiones por pregunta. El resultado con preguntas reales sigue pendiente.
 
 ## Privacidad y licencias
 

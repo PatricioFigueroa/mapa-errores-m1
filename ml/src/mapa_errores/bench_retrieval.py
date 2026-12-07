@@ -1,6 +1,15 @@
 """Prepare natural retrieval shortlists and compare a selector against the same ranked list."""
 
+import hashlib
+import json
+
 from mapa_errores.text import format_query
+
+
+def catalog_digest(catalog):
+    """Hash of every catalogue entry, so a run cannot pair a shortlist with an edited catalogue."""
+    entries = sorted(catalog, key=lambda e: str(e["id"]))
+    return hashlib.sha256(json.dumps(entries, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
 def shortlist_tasks(tasks, catalog, retriever, retriever_name, k):
@@ -12,10 +21,11 @@ def shortlist_tasks(tasks, catalog, retriever, retriever_name, k):
     retriever.fit([entry["name"] for entry in catalog])
     queries = [format_query(t["stem"], t["options"][t["answer"]], t["options"][t["chosen"]]) for t in tasks]
     ranking, _ = retriever.rank(queries, k=min(k, len(ids)))
+    digest = catalog_digest(catalog)
     prepared = []
     for task, indices in zip(tasks, ranking, strict=True):
         candidates = [ids[i] for i in indices]
-        row = {**task, "candidates": candidates, "retriever": retriever_name}
+        row = {**task, "candidates": candidates, "retriever": retriever_name, "catalog_sha": digest}
         row.pop("gold_inserted", None)  # input may come from the original conditional pilot
         prepared.append(row)
     return prepared

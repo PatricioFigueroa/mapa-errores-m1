@@ -1,7 +1,9 @@
 import json
 
+import pytest
+
 from mapa_errores.bench import main, run_task
-from mapa_errores.bench_retrieval import paired_counts, shortlist_tasks
+from mapa_errores.bench_retrieval import catalog_digest, paired_counts, shortlist_tasks
 
 CATALOG = [{"id": f"E{i}", "name": name, "topic": "algebra"}
            for i, name in enumerate(("apple", "banana", "cherry"))]
@@ -50,7 +52,8 @@ def test_e5_query_and_catalogue_match_training_format():
 
 def test_run_cli_prints_paired_summary_and_keeps_results(tmp_path, capsys, monkeypatch):
     tasks, catalog = tmp_path / "tasks", tmp_path / "catalog"
-    tasks.write_text(json.dumps({**TASK, "retriever": "bm25", "candidates": ["E0", "E2"]}))
+    tasks.write_text(json.dumps({**TASK, "retriever": "bm25", "candidates": ["E0", "E2"],
+                                 "catalog_sha": catalog_digest(CATALOG)}))
     catalog.write_text(json.dumps({"items": CATALOG}))
     monkeypatch.setattr("mapa_errores.bench.OpenAIChat", lambda *_: lambda _: ('{"error":"E2"}', 1, 1))
     assert main(["run", "--tasks", str(tasks), "--catalog", str(catalog), "--flow", str(tmp_path),
@@ -60,3 +63,24 @@ def test_run_cli_prints_paired_summary_and_keeps_results(tmp_path, capsys, monke
     totals = json.loads(capsys.readouterr().out.splitlines()[-1])
     assert totals["completed"] == totals["fixed"] == 2
     assert totals["broken"] == 0
+
+
+def test_run_refuses_a_catalogue_edited_after_the_shortlist(tmp_path):
+    tasks, catalog = tmp_path / "tasks", tmp_path / "catalog"
+    tasks.write_text(json.dumps({**TASK, "retriever": "bm25", "candidates": ["E0", "E2"],
+                                 "catalog_sha": catalog_digest(CATALOG)}))
+    catalog.write_text(json.dumps({"items": [{**CATALOG[0], "name": "edited"}, *CATALOG[1:]]}))
+    with pytest.raises(SystemExit):
+        main(["run", "--tasks", str(tasks), "--catalog", str(catalog), "--flow", str(tmp_path),
+              "--variant", "v0", "--model", "test"])
+
+
+def test_selector_sees_candidates_in_retriever_order():
+    seen = []
+
+    def chat(messages):
+        seen.append(messages[0]["content"])
+        return '{"error": "E2"}', 1, 1
+
+    run_task(chat, "v0", {**TASK, "retriever": "bm25", "candidates": ["E2", "E0"]}, CATALOG, 1, "fake")
+    assert seen[0].index("E2:") < seen[0].index("E0:")

@@ -30,7 +30,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from mapa_errores.bench_retrieval import paired_counts, shortlist_tasks
+from mapa_errores.bench_retrieval import catalog_digest, paired_counts, shortlist_tasks
 
 # Topic of an item -> knowledge group. Each group becomes a specialist (v1) or a skill (v2).
 GROUPS = {
@@ -259,8 +259,8 @@ def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: 
         row["retrieval"] = {"name": t["retriever"], "k": len(candidates), "top1": candidates[0],
                             "top1_hit": candidates[0] in golds, "recovered": bool(golds.intersection(candidates))}
     if "candidates" in t:  # a shortlist per task (Eedi's catalogue is too large for one prompt)
-        wanted = set(t["candidates"])
-        catalog = [e for e in catalog if e["id"] in wanted]
+        rank = {c: i for i, c in enumerate(t["candidates"])}  # the selector sees the retriever's order
+        catalog = sorted((e for e in catalog if e["id"] in rank), key=lambda e: rank[e["id"]])
     try:
         answer = VARIANTS[variant](chat, t, catalog, usage)
         # correct: the first label (compare.py's default metric); correct_any: any listed label, for ambiguous items
@@ -354,10 +354,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     tasks = spread(tasks, args.limit) if args.limit else tasks
-    catalog_ids = {entry["id"] for entry in catalog}
+    digest = catalog_digest(catalog)
     for task in tasks:
-        if "retriever" in task and (not task.get("candidates") or not catalog_ids.issuperset(task["candidates"])):
-            ap.error(f"{task['id']}: supply the catalogue used to generate the shortlist")
+        if "retriever" in task and task.get("catalog_sha") != digest:
+            ap.error(f"{task['id']}: --catalog differs from the one the shortlist was ranked on")
     key = os.environ.get(args.api_key_env) if args.api_key_env else None
     if args.api_key_env and not key:
         ap.error(f"environment variable {args.api_key_env} is not set")

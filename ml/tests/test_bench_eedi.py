@@ -74,3 +74,12 @@ def test_run_task_restricts_the_catalogue_to_the_candidates():
     outsider = next(e["id"] for e in catalog if e["id"] not in task["candidates"])
     row = run_task(Scripted(f'{{"error": "{outsider}"}}', f'{{"error": "{task["gold"]}"}}'), "v0", task, catalog, 1, "f")
     assert row["grade"]["correct"] == 1 and row["model_calls"] == 2  # the outsider was refused, then a retry
+
+
+def test_held_out_fold_keeps_full_catalogue_and_hides_its_labels():
+    train = pd.read_csv(FIXTURE / "train.csv")
+    mapping = pd.read_csv(FIXTURE / "misconception_mapping.csv")
+    tasks, catalog = build(train, mapping, n_candidates=3, held_out={2})
+    assert {t["id"].split("-")[0] for t in tasks} == {"Q2"}
+    assert len(catalog) == len(mapping)  # unlabelled misconceptions stay as candidates
+    assert all(e["group"] for e in catalog)  # M2 and M3 are labelled only by question 2: area from neighbours
