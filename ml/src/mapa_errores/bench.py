@@ -21,6 +21,7 @@ comes from the environment variable named by --api-key-env.
 import argparse
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -250,7 +251,7 @@ def v2_loop(chat, t: dict, catalog: list[dict], usage: Usage) -> str | None:
 VARIANTS = {"v0": v0_single, "v1": v1_router, "v2": v2_loop}
 
 
-def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: str) -> dict:
+def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: str, shuffle: bool = False) -> dict:
     usage, start = Usage(), time.perf_counter()
     row = {"prompt_id": t["id"], "rep": rep, "model": model, "tags": [t["topic"]]}
     if "retriever" in t:
@@ -261,6 +262,8 @@ def run_task(chat, variant: str, t: dict, catalog: list[dict], rep: int, model: 
     if "candidates" in t:  # a shortlist per task (Eedi's catalogue is too large for one prompt)
         rank = {c: i for i, c in enumerate(t["candidates"])}  # the selector sees the retriever's order
         catalog = sorted((e for e in catalog if e["id"] in rank), key=lambda e: rank[e["id"]])
+        if shuffle:  # ablation: hide the retriever order, same shuffle for every variant
+            random.Random(f"{t['id']}-{rep}").shuffle(catalog)
     try:
         answer = VARIANTS[variant](chat, t, catalog, usage)
         # correct: the first label (compare.py's default metric); correct_any: any listed label, for ambiguous items
@@ -314,6 +317,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--variant", choices=sorted(VARIANTS), required=True)
     r.add_argument("--flow", type=Path, required=True)
     r.add_argument("--reps", type=int, default=2)
+    r.add_argument("--shuffle", action="store_true", help="show the shortlist in a seeded random order")
     r.add_argument("--limit", type=int, help="a pilot of N tasks, taken in turn from each topic")
     r.add_argument("--backend", choices=("openai", "codex"), default="openai",
                    help="openai: any OpenAI-compatible endpoint (--base-url); codex: the Codex CLI with a ChatGPT plan")
@@ -368,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
     with out.open("w", encoding="utf-8") as f:
         for rep in range(1, args.reps + 1):
             for task in tasks:
-                row = run_task(chat, args.variant, task, catalog, rep, args.model)
+                row = run_task(chat, args.variant, task, catalog, rep, args.model, args.shuffle)
                 trace = row.pop("trace")
                 (traces / f"{task['id']}-rep{rep}.json").write_text(
                     json.dumps({"task": task["id"], "gold": task["gold"], "calls": trace}, ensure_ascii=False, indent=1),

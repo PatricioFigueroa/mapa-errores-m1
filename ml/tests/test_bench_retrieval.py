@@ -84,3 +84,20 @@ def test_selector_sees_candidates_in_retriever_order():
 
     run_task(chat, "v0", {**TASK, "retriever": "bm25", "candidates": ["E2", "E0"]}, CATALOG, 1, "fake")
     assert seen[0].index("E2:") < seen[0].index("E0:")
+
+
+def test_shuffle_hides_the_retriever_order_but_keeps_the_baseline():
+    seen = []
+
+    def chat(messages):
+        seen.append([line.split(":")[0].strip("- ") for line in messages[0]["content"].splitlines()
+                     if line.startswith("- E")])
+        return '{"error": "E2"}', 1, 1
+
+    task = {**TASK, "retriever": "bm25", "candidates": ["E0", "E1", "E2"]}
+    orders = set()
+    for rep in range(6):
+        row = run_task(chat, "v0", task, CATALOG, rep, "fake", shuffle=True)
+        assert row["retrieval"]["top1"] == "E0"
+        orders.add(tuple(seen[-1]))
+    assert len(orders) > 1
