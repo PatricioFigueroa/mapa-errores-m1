@@ -9,6 +9,8 @@ Fecha: 2026-12-07. Diseño fijado antes de correr en [preregistro-eedi-e2e.md](p
 - Lista natural de 25 candidatos, sin insertar la etiqueta correcta.
 - Selector: gpt-6-luna vía Codex CLI, dos repeticiones por tarea, 2.250 filas y ningún fallo de conexión.
 
+**Desviación del pre-registro.** El pre-registro decía que v0 vería los 25 candidatos en el orden del buscador. En la corrida, v0 los vio agrupados por área y en el orden del buscador dentro de cada área: el orden completo se mantuvo en 30 de 375 preguntas y la primera sugerencia apareció primero en 156. La métrica, el contraste y la regla de decisión no cambiaron.
+
 ## Resultado primario
 
 | | Acierto de la tarea completa |
@@ -19,9 +21,9 @@ Fecha: 2026-12-07. Diseño fijado antes de correr en [preregistro-eedi-e2e.md](p
 | E5 afinado: la etiqueta está entre las 25 | 55,5% (techo del selector) |
 | **v0: una llamada elige entre las 25** | **23,2%** |
 
-v0 supera a la primera sugerencia del buscador afinado en **+13,9 puntos** (IC95% por pregunta de +9,7 a +18,0; permutación pareada p < 0,001). Se cumple la regla de decisión pre-registrada (al menos +5 puntos y límite inferior del IC mayor que 0): **el agente se gana su lugar**.
+v0 supera a la primera sugerencia del buscador afinado en **+13,9 puntos** (IC95% por pregunta de +9,7 a +18,0; permutación pareada: ninguna de 20.000 permutaciones alcanzó la diferencia observada, p < 0,0001). Se cumple la regla de decisión pre-registrada (al menos +5 puntos y límite inferior del IC mayor que 0): **el agente se gana su lugar**.
 
-- El selector corrigió 131 casos en que la primera sugerencia fallaba y perdió 27 en que acertaba, sobre 750 intentos.
+- El selector corrigió 131 intentos en que la primera sugerencia fallaba (84 preguntas) y perdió 27 en que acertaba (19 preguntas), sobre 750 intentos.
 - Cuando la etiqueta está entre las 25, v0 la elige en el 41,8% de los intentos.
 - La mejora se mantiene con errores que el buscador nunca vio al entrenar: +13,6 puntos en 99 tareas (IC95% de +5,6 a +21,2).
 
@@ -41,9 +43,13 @@ Se repite lo del piloto: el router pierde acierto porque, si elige mal el área,
 - Para la aplicación, la arquitectura que conviene es la más simple que gana: buscador afinado más una sola llamada que elige. Ni router ni loop agregan acierto.
 - La llamada cuesta unos 27 segundos con Codex CLI. En la cara del profesor eso es aceptable como segunda etapa opcional; la primera sugerencia del buscador sigue disponible al instante y sin servidor.
 
+## Revisión cruzada
+
+gpt-6.2-sol revisó la corrida y el análisis. Reprodujo las cifras, confirmó que las 3.476 parejas de entrenamiento no comparten preguntas ni enunciados con el fold 0, que el checkpoint guardado reproduce exactamente las 375 listas y que cambiar las etiquetas correctas no altera ningún prompt (el selector no las ve). Señaló la desviación de orden descrita arriba.
+
 ## Límites
 
 - Es inglés y Eedi. No dice nada todavía sobre el catálogo en español ni sobre preguntas PAES.
 - Un solo modelo selector y un solo checkpoint. El selector es un modelo comercial que pudo haber visto los datos públicos de Eedi; eso no se puede descartar desde aquí.
-- El selector ve las 25 en el orden del buscador. No se probó un orden al azar.
+- El selector ve las 25 agrupadas por área. No se midió el efecto del orden: un orden al azar podría cambiar el resultado.
 - Las áreas de los errores que no aparecen en los folds 1 a 4 se asignan por el nombre más parecido, y no coinciden con el área de la pregunta en cerca del 27% de esas tareas, contra 11% en las demás. Eso perjudica a v1 y v2, no a v0 ni al buscador.
