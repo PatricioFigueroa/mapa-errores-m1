@@ -1,0 +1,158 @@
+.intro-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.intro-row > div {
+  flex: 1 1 30rem;
+}
+
+.intro-row p {
+  margin-block-start: .5rem;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.75rem;
+  row-gap: .35rem;
+  margin: .25rem 0 0;
+  padding: .75rem 1rem .75rem 2.1rem;
+  border-inline-start: 3px solid var(--ion-color-primary);
+  border-radius: .5rem;
+  background: var(--surface-blue);
+  font-size: .9375rem;
+}
+
+.steps li::marker {
+  color: var(--ink-blue);
+  font-weight: 700;
+}
+
+.question-fields {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.question-fields ion-item {
+  --background: transparent;
+  --min-height: auto;
+  --padding-start: 0;
+  --inner-padding-end: 0;
+  overflow: visible;
+}
+
+.question-fields ion-item::part(native) {
+  overflow: visible;
+}
+
+.field {
+  --background: var(--surface);
+  --color: var(--ion-color-secondary);
+  --padding-start: .75rem;
+  --padding-end: .75rem;
+  --padding-top: .375rem;
+  --padding-bottom: .375rem;
+  --placeholder-color: var(--ion-color-medium);
+  --placeholder-opacity: 1;
+  --highlight-color-focused: var(--ink-blue);
+  min-inline-size: 0;
+  border: 1px solid var(--border-control);
+  border-radius: .65rem;
+  font-size: 1rem;
+}
+
+.field:focus-within {
+  outline: 2px solid var(--ink-blue);
+  outline-offset: -2px;
+}
+
+.math-preview {
+  min-inline-size: 0;
+  min-block-size: 4.75rem;
+  padding: .75rem;
+  overflow-x: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: .65rem;
+  background: var(--surface-blue);
+  color: var(--ion-color-secondary);
+}
+
+.stem-preview {
+  min-block-size: 7rem;
+  padding: 1rem;
+}
+
+.preview-label {
+  margin-block-end: .25rem;
+  color: var(--ink-blue);
+  font-size: .8125rem;
+  font-weight: 700;
+}
+
+.preview-empty {
+  color: var(--ion-color-medium);
+  font-size: .875rem;
+}
+
+.option-field,
+.distractor-heading {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.option-card.option-correct {
+  border-color: var(--ion-color-success);
+}
+
+.option-card ion-radio {
+  --color: var(--ion-color-medium);
+  --color-checked: #25613a;
+  inline-size: 100%;
+  min-block-size: 2rem;
+  font-size: .9375rem;
+}
+
+.model-ready {
+  color: #25613a;
+  font-weight: 650;
+}
+
+.hypothesis {
+  display: grid;
+  gap: .5rem;
+  min-inline-size: 0;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--border-soft);
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  text-align: start;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.score meter {
+  inline-size: 6rem;
+  block-size: .65rem;
+}
+
+.score meter::-webkit-meter-bar {
+  border: 0;
+  border-radius: 1rem;
+  background: var(--ion-color-light);
+}
+
+.score meter::-webkit-meter-optimum-value { background: var(--ion-color-primary); }
+.score meter::-moz-meter-bar { background: var(--ion-color-primary); }

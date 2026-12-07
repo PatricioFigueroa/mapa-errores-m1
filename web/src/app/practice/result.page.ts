@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonButton, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonButton, IonCard, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import { ArtifactsService } from '../core/artifacts.service';
 import { Bank, Catalog, OptionLetter, Question } from '../core/contracts';
 import { Answer, ErrorEvidence, buildErrorMap, pickPractice, summarize } from '../core/error-map';
@@ -10,62 +10,70 @@ import { PracticeSessionService } from './practice-session.service';
 
 @Component({
   selector: 'app-practice-result',
-  imports: [IonButton, IonContent, IonHeader, IonTitle, IonToolbar, MathTextComponent, RouterLink],
+  imports: [IonButton, IonCard, IonContent, IonHeader, IonTitle, IonToolbar, MathTextComponent, RouterLink],
   template: `
     <ion-header><ion-toolbar><ion-title>Tu mapa de errores</ion-title></ion-toolbar></ion-header>
-    <ion-content class="ion-padding">
-      @if (bank(); as loadedBank) {
-        @if (catalog(); as loadedCatalog) {
-          <h1>Resultado: {{ summary(loadedBank, session.answers).correct }} de {{ summary(loadedBank, session.answers).total }} correctas</h1>
-          <p role="note">El mapa es una hipótesis, no un diagnóstico seguro.</p>
-          @if (summary(loadedBank, session.answers).undiagnosed > 0) {
-            <p>{{ summary(loadedBank, session.answers).undiagnosed }} respuestas quedaron sin diagnóstico claro.</p>
-          }
-          @for (item of errors(loadedBank, session.answers, 'pattern'); track item.error) {
-            @if (catalogItem(loadedCatalog, item.error); as detail) {
-              <section>
-                <h2>Patrón: {{ detail.name }}</h2>
-                <p>{{ detail.description }}</p>
-                <p><app-math-text [text]="detail.activity" /></p>
-                <p>Respaldado por: {{ item.questionIds.join(', ') }}</p>
-                @if (practiceQuestions(loadedBank, item).length > 0) {
-                  <ion-button (click)="practice(loadedBank, item)">Practicar este error</ion-button>
-                }
-              </section>
+    <ion-content>
+      <main class="page-shell">
+        @if (bank(); as loadedBank) {
+          @if (catalog(); as loadedCatalog) {
+            <div class="page-intro">
+              <h1>Resultado: {{ summary(loadedBank, session.answers).correct }} de {{ summary(loadedBank, session.answers).total }} correctas</h1>
+              <p role="note">El mapa es una hipótesis, no un diagnóstico seguro.</p>
+            </div>
+            @if (summary(loadedBank, session.answers).undiagnosed > 0) {
+              <p class="notice">{{ summary(loadedBank, session.answers).undiagnosed }} respuestas quedaron sin diagnóstico claro.</p>
             }
-          }
-          @for (item of errors(loadedBank, session.answers, 'possible'); track item.error) {
-            @if (catalogItem(loadedCatalog, item.error); as detail) {
-              <section class="possible">
-                <h2>Posible error: {{ detail.name }}</h2>
-                <p>{{ detail.description }}</p>
-                <p><app-math-text [text]="detail.activity" /></p>
-                <p>Se observó en: {{ item.questionIds.join(', ') }}</p>
-                @if (practiceQuestions(loadedBank, item).length > 0) {
-                  <ion-button fill="outline" (click)="practice(loadedBank, item)">Practicar este error</ion-button>
-                }
-              </section>
+            @for (item of errors(loadedBank, session.answers, 'pattern'); track item.error) {
+              @if (catalogItem(loadedCatalog, item.error); as detail) {
+                <ion-card class="panel pattern">
+                  <h2>Patrón: <app-math-text [text]="detail.name" /></h2>
+                  <p><app-math-text [text]="detail.description" /></p>
+                  <p class="notice"><app-math-text [text]="detail.activity" /></p>
+                  <p>Respaldado por: {{ item.questionIds.join(', ') }}</p>
+                  @if (practiceQuestions(loadedBank, item).length > 0) {
+                    <div class="actions"><ion-button (click)="practice(loadedBank, item)">Practicar este error</ion-button></div>
+                  }
+                </ion-card>
+              }
             }
-          }
-          <h2>Revisión de respuestas</h2>
-          @for (review of reviews(loadedBank, session.questions, session.answers); track review.question.id) {
-            <section>
-              <h3>{{ review.question.id }} — <app-math-text [text]="review.question.stem" /></h3>
-              <p>Elegiste {{ review.chosen ?? 'sin respuesta' }}. Correcta: {{ review.question.answer }}.</p>
-              @if (review.question.solution) { <p><app-math-text [text]="review.question.solution" /></p> }
+            @for (item of errors(loadedBank, session.answers, 'possible'); track item.error) {
+              @if (catalogItem(loadedCatalog, item.error); as detail) {
+                <ion-card class="panel">
+                  <h2>Posible error: <app-math-text [text]="detail.name" /></h2>
+                  <p><app-math-text [text]="detail.description" /></p>
+                  <p class="notice"><app-math-text [text]="detail.activity" /></p>
+                  <p>Se observó en: {{ item.questionIds.join(', ') }}</p>
+                  @if (practiceQuestions(loadedBank, item).length > 0) {
+                    <div class="actions"><ion-button fill="outline" (click)="practice(loadedBank, item)">Practicar este error</ion-button></div>
+                  }
+                </ion-card>
+              }
+            }
+            <section class="page-section" aria-labelledby="review-heading">
+              <h2 id="review-heading">Revisión de respuestas</h2>
+              @for (review of reviews(loadedBank, session.questions, session.answers); track review.question.id) {
+                <ion-card class="panel">
+                  <h3>{{ review.question.id }} — <app-math-text [text]="review.question.stem" /></h3>
+                  <p>Elegiste {{ review.chosen ?? 'sin respuesta' }}. Correcta: {{ review.question.answer }}.</p>
+                  @if (review.question.solution) { <p><app-math-text [text]="review.question.solution" /></p> }
+                </ion-card>
+              }
             </section>
+            <div class="actions">
+              <ion-button fill="outline" (click)="clearProgress()">Borrar mi progreso</ion-button>
+              <ion-button routerLink="/practicar">Volver a los temas</ion-button>
+            </div>
           }
-          <ion-button fill="outline" (click)="clearProgress()">Borrar mi progreso</ion-button>
-          <ion-button routerLink="/practicar">Volver a los temas</ion-button>
+        } @else if (failed()) {
+          <p class="notice notice-error" role="alert">No se pudo cargar el resultado.</p>
+        } @else {
+          <p role="status">Cargando resultado…</p>
         }
-      } @else if (failed()) {
-        <p role="alert">No se pudo cargar el resultado.</p>
-      } @else {
-        <p>Cargando resultado…</p>
-      }
+      </main>
     </ion-content>
   `,
-  styles: 'section { border-block-start: 1px solid var(--ion-color-step-150, #ddd); padding-block: 1rem; } .possible { opacity: 0.82; }',
+  styles: '.panel.pattern { border-inline-start: 3px solid var(--ion-color-primary); }',
 })
 export class ResultPage {
   protected readonly session = inject(PracticeSessionService);

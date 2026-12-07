@@ -1,6 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonBackButton, IonButtons, IonButton, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import {
+  IonBackButton, IonButton, IonButtons, IonCard, IonContent, IonHeader, IonInput, IonItem,
+  IonList, IonRadio, IonRadioGroup, IonTextarea, IonTitle, IonToolbar,
+} from '@ionic/angular';
 import { ArtifactsService } from '../core/artifacts.service';
 import { ApiService } from '../core/api.service';
 import { Bank, Catalog, CatalogItem, Manifest, OptionLetter, Question, Tag } from '../core/contracts';
@@ -15,69 +18,12 @@ const LETTERS: OptionLetter[] = ['A', 'B', 'C', 'D'];
 
 @Component({
   selector: 'app-diagnosticar',
-  imports: [FormsModule, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonContent, IonButton, MathTextComponent],
-  template: `
-    <ion-header><ion-toolbar>
-      <ion-buttons slot="start"><ion-back-button defaultHref="" text="Inicio" /></ion-buttons>
-      <ion-title>Diagnosticar una pregunta</ion-title>
-    </ion-toolbar></ion-header>
-    <ion-content class="ion-padding">
-      @if (api.baseUrl) {
-        <section>
-          <label for="pasted">Pega tu pregunta</label>
-          <textarea id="pasted" [(ngModel)]="pasted" rows="5"></textarea>
-          <ion-button (click)="structure()">Ordenar con IA</ion-button>
-          @if (apiNotice()) { <p role="status">{{ apiNotice() }}</p> }
-        </section>
-      }
-      <p>Escribe matemática entre <code>$...$</code>, por ejemplo <code>$\\frac&#123;1&#125;&#123;2&#125;$</code>.</p>
-      <section>
-        <label for="topic">Tema</label><input id="topic" [(ngModel)]="topic" />
-        <label for="stem">Enunciado</label><textarea id="stem" [(ngModel)]="stem" rows="4"></textarea>
-        <p class="preview"><app-math-text [text]="stem" /></p>
-        @for (letter of letters; track letter) {
-          <div class="option-row">
-            <label [for]="'option-' + letter">Alternativa {{ letter }}</label>
-            <input [id]="'option-' + letter" [(ngModel)]="options[letter]" />
-            <p class="preview"><app-math-text [text]="options[letter]" /></p>
-            <label [for]="'answer-' + letter">
-              <input type="radio" name="answer" [id]="'answer-' + letter" [value]="letter" [(ngModel)]="answer" /> Correcta
-            </label>
-            @if (answer !== letter) {
-              <label [for]="'count-' + letter">Estudiantes que eligieron {{ letter }} (opcional)</label>
-              <input type="number" min="0" [id]="'count-' + letter" [(ngModel)]="counts[letter]" />
-            }
-          </div>
-        }
-      </section>
-      <ion-button (click)="loadModel()" [disabled]="embedder.status() === 'loading' || embedder.status() === 'ready'">Cargar modelo, 118 MB</ion-button>
-      @if (embedder.status() === 'loading') { <p role="status">Cargando modelo: {{ (embedder.progress() * 100).toFixed(0) }} %</p> }
-      @if (embedder.status() === 'error') { <p role="alert">No se pudo cargar el modelo. Puedes intentar de nuevo.</p> }
-      <ion-button (click)="runDiagnosis()" [disabled]="busy()">Diagnosticar</ion-button>
-      @if (validationError()) { <p role="alert">{{ validationError() }}</p> }
-      @if (results().length) {
-        <p>Estos resultados son hipótesis de errores conceptuales; revisa cada caso.</p>
-        @for (result of results(); track result.letter) {
-          <section class="result" [attr.data-distractor]="result.letter">
-            <h2>Alternativa {{ result.letter }}</h2>
-            <app-math-text [text]="result.wrong" />
-            @if (result.count !== null) { <p>Marcada por {{ result.count }} estudiantes</p> }
-            @if (result.errors.length === 0) { <p>Sin diagnóstico claro</p> }
-            @for (error of result.errors; track error.item.id) {
-              <article>
-                <h3>{{ error.item.name }} ({{ error.score.toFixed(2) }})</h3>
-                <p><app-math-text [text]="error.item.description" /></p>
-                <p><app-math-text [text]="error.exercise" /></p>
-                @if (api.baseUrl) { <ion-button (click)="requestReinforcement(result, error)">Pedir ejercicio de refuerzo</ion-button> }
-              </article>
-            }
-          </section>
-        }
-        <ion-button (click)="downloadQuestion()">Descargar pregunta</ion-button>
-      }
-    </ion-content>
-  `,
-  styles: [`label, input, textarea { display: block; width: 100%; margin: .4rem 0; } input[type=radio] { display: inline; width: auto; } section { margin: 1rem 0; } .option-row, .result { border-top: 1px solid var(--ion-color-medium); padding: .75rem 0; } .preview { min-height: 1.5rem; margin: .3rem 0 1rem; }`],
+  imports: [
+    FormsModule, IonBackButton, IonButton, IonButtons, IonCard, IonContent, IonHeader, IonInput,
+    IonItem, IonList, IonRadio, IonRadioGroup, IonTextarea, IonTitle, IonToolbar, MathTextComponent,
+  ],
+  templateUrl: './diagnosticar.page.html',
+  styleUrl: './diagnosticar.page.scss',
 })
 export class DiagnosticarPage {
   readonly letters = LETTERS;
@@ -97,6 +43,17 @@ export class DiagnosticarPage {
   private catalog?: Catalog;
   private manifest?: Manifest;
   private catalogVectors?: Float32Array;
+
+  loadExample(): void {
+    this.stem = 'Resuelve la inecuación $-2x > 6$.';
+    this.options = { A: '$x < -3$', B: '$x > -3$', C: '$x < 3$', D: '$x > 3$' };
+    this.answer = 'A';
+    this.topic = 'inecuaciones';
+    this.counts = { A: null, B: null, C: null, D: null };
+    this.validationError.set('');
+    this.apiNotice.set('');
+    this.results.set([]);
+  }
 
   async loadModel(): Promise<void> {
     try { await this.embedder.load(); }

@@ -13,7 +13,7 @@ const unescapeDollar = (text: string) => text.replace(/\\\$/g, '$');
 @Component({
   selector: 'app-math-text',
   template: '',
-  styles: ':host { white-space: pre-wrap; } .math-error { color: var(--ion-color-danger, #c00); font-family: monospace; }',
+  styles: ':host { white-space: pre-wrap; overflow-wrap: anywhere; }',
 })
 export class MathTextComponent {
   readonly text = input('');

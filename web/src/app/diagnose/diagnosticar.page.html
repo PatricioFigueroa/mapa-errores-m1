@@ -1,0 +1,137 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start"><ion-back-button defaultHref="" text="Inicio" /></ion-buttons>
+    <ion-title>Mapa de errores</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <main class="page-shell">
+    <section class="page-intro" aria-labelledby="teacher-title">
+      <div class="intro-row">
+        <div>
+          <h1 id="teacher-title">Diagnosticar una pregunta</h1>
+          <p>Explora qué errores conceptuales podrían explicar cada respuesta incorrecta.</p>
+        </div>
+        <ion-button fill="outline" (click)="loadExample()" [disabled]="busy()">Cargar ejemplo</ion-button>
+      </div>
+      <ol class="steps">
+        <li>Escribe la pregunta.</li>
+        <li>Marca la correcta.</li>
+        <li>Carga el modelo.</li>
+        <li>Diagnostica.</li>
+      </ol>
+    </section>
+
+    @if (api.baseUrl) {
+      <ion-card class="panel">
+        <ion-textarea class="field" label="Pega tu pregunta" label-placement="stacked"
+          [rows]="5" [(ngModel)]="pasted" />
+        <div class="actions"><ion-button fill="outline" (click)="structure()">Ordenar con IA</ion-button></div>
+        @if (apiNotice()) { <p role="status">{{ apiNotice() }}</p> }
+      </ion-card>
+    }
+
+    <ion-card class="panel">
+      <h2>Pregunta</h2>
+      <p>Para escribir fórmulas, usa <code>$…$</code> en una línea de texto y <code>$$…$$</code> en un bloque aparte.</p>
+      <ion-list class="question-fields" lines="none">
+        <ion-item>
+          <ion-input class="field" label="Tema (opcional)" label-placement="stacked"
+            placeholder="Por ejemplo, inecuaciones" [(ngModel)]="topic" />
+        </ion-item>
+        <ion-item>
+          <ion-textarea class="field" label="Enunciado" label-placement="stacked" [rows]="4"
+            placeholder="Escribe aquí el enunciado…" [(ngModel)]="stem" />
+        </ion-item>
+      </ion-list>
+      <div class="math-preview stem-preview">
+        <p class="preview-label">Vista previa del enunciado</p>
+        @if (stem.trim()) {
+          <app-math-text [text]="stem" />
+        } @else {
+          <p class="preview-empty">Aquí verás el enunciado con las fórmulas compuestas.</p>
+        }
+      </div>
+    </ion-card>
+
+    <section class="page-section" aria-labelledby="alternatives-title">
+      <h2 id="alternatives-title">Alternativas</h2>
+      <ion-radio-group class="card-grid" [(ngModel)]="answer" aria-label="Alternativa correcta">
+        @for (letter of letters; track letter) {
+          <ion-card class="panel option-card" [class.option-correct]="answer === letter">
+            <div class="option-field">
+              <span class="letter-badge" aria-hidden="true">{{ letter }}</span>
+              <!-- Ionic's radio group cancels click defaults, including clicks on other controls. -->
+              <ion-input class="field" [label]="'Alternativa ' + letter" label-placement="stacked"
+                placeholder="Escribe una alternativa…" [(ngModel)]="options[letter]" (click)="$event.stopPropagation()" />
+            </div>
+            <div class="math-preview">
+              <p class="preview-label">Vista previa</p>
+              @if (options[letter].trim()) {
+                <app-math-text [text]="options[letter]" />
+              } @else {
+                <p class="preview-empty">Aquí verás la alternativa.</p>
+              }
+            </div>
+            <ion-radio [value]="letter" label-placement="end" justify="start">Marcar {{ letter }} como correcta</ion-radio>
+            @if (answer !== letter) {
+              <ion-input class="field" type="number" min="0" [label]="'Estudiantes que eligieron ' + letter + ' (opcional)'"
+                label-placement="stacked" [(ngModel)]="counts[letter]" (click)="$event.stopPropagation()" />
+            }
+          </ion-card>
+        }
+      </ion-radio-group>
+    </section>
+
+    <ion-card class="panel model-panel">
+      <h2>Diagnóstico</h2>
+      <div class="actions">
+        <ion-button fill="outline" (click)="loadModel()"
+          [disabled]="embedder.status() === 'loading' || embedder.status() === 'ready'">Cargar modelo (118 MB)</ion-button>
+        <ion-button (click)="runDiagnosis()" [disabled]="busy()">Diagnosticar</ion-button>
+      </div>
+      @if (embedder.status() === 'loading') {
+        <p role="status">Cargando modelo: {{ (embedder.progress() * 100).toFixed(0) }} %</p>
+      }
+      @if (embedder.status() === 'ready') { <p class="model-ready" role="status">Modelo listo</p> }
+      @if (embedder.status() === 'error') {
+        <p class="notice notice-error" role="alert">No se pudo cargar el modelo. Puedes intentar de nuevo.</p>
+      }
+      @if (validationError()) { <p class="notice notice-error" role="alert">{{ validationError() }}</p> }
+    </ion-card>
+
+    @if (results().length) {
+      <section class="page-section" aria-labelledby="diagnosis-title">
+        <h2 id="diagnosis-title">Hipótesis por alternativa</h2>
+        <p>Revisa cada hipótesis. Los puntajes muestran la similitud con el error conceptual en una escala de −1 a 1.</p>
+        @for (result of results(); track result.letter) {
+          <ion-card class="panel" [attr.data-distractor]="result.letter">
+            <h3 class="distractor-heading"><span class="letter-badge" aria-hidden="true">{{ result.letter }}</span> Alternativa {{ result.letter }}</h3>
+            <div class="math-preview"><app-math-text [text]="result.wrong" /></div>
+            @if (result.count !== null) { <p>Marcada por {{ result.count }} estudiantes</p> }
+            @if (result.errors.length === 0) { <p class="notice">Sin diagnóstico claro</p> }
+            @for (error of result.errors; track error.item.id) {
+              <article class="hypothesis">
+                <h4><app-math-text [text]="error.item.name" /></h4>
+                <div class="score">
+                  <meter min="-1" max="1" [value]="error.score" aria-label="Similitud"></meter>
+                  <span aria-hidden="true">Similitud {{ error.score.toFixed(2) }}</span>
+                </div>
+                <p><app-math-text [text]="error.item.description" /></p>
+                <div class="notice">
+                  <p class="preview-label">Actividad de refuerzo</p>
+                  <app-math-text [text]="error.exercise" />
+                </div>
+                @if (api.baseUrl) {
+                  <div class="actions"><ion-button fill="outline" (click)="requestReinforcement(result, error)">Pedir ejercicio de refuerzo</ion-button></div>
+                }
+              </article>
+            }
+          </ion-card>
+        }
+        <div class="actions"><ion-button fill="outline" (click)="downloadQuestion()">Descargar pregunta</ion-button></div>
+      </section>
+    }
+  </main>
+</ion-content>

@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { IonButton, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonButton, IonCard, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
 import { ArtifactsService } from '../core/artifacts.service';
 import { Bank } from '../core/contracts';
 import { pickQuiz } from '../core/error-map';
@@ -8,21 +8,27 @@ import { PracticeSessionService } from './practice-session.service';
 
 @Component({
   selector: 'app-practice-topics',
-  imports: [IonButton, IonContent, IonHeader, IonTitle, IonToolbar],
+  imports: [IonButton, IonCard, IonContent, IonHeader, IonTitle, IonToolbar],
   template: `
     <ion-header><ion-toolbar><ion-title>Practicar</ion-title></ion-toolbar></ion-header>
-    <ion-content class="ion-padding">
-      <h1>Elige un tema</h1>
-      @if (bank(); as loaded) {
-        <ion-button expand="block" (click)="start(loaded, null)">Todos los temas ({{ loaded.questions.length }})</ion-button>
-        @for (topic of topics(loaded); track topic.name) {
-          <ion-button expand="block" fill="outline" (click)="start(loaded, topic.name)">{{ topic.name }} ({{ topic.count }})</ion-button>
+    <ion-content>
+      <main class="page-shell">
+        <h1>Elige un tema</h1>
+        @if (bank(); as loaded) {
+          <ion-card class="panel">
+            <ion-button expand="block" (click)="start(loaded, null)">Todos los temas ({{ loaded.questions.length }})</ion-button>
+            <div class="card-grid">
+              @for (topic of topics(loaded); track topic.name) {
+                <ion-button expand="block" fill="outline" (click)="start(loaded, topic.name)">{{ topic.name }} ({{ topic.count }})</ion-button>
+              }
+            </div>
+          </ion-card>
+        } @else if (error()) {
+          <p class="notice notice-error" role="alert">No se pudo cargar el banco de preguntas.</p>
+        } @else {
+          <p role="status">Cargando preguntas…</p>
         }
-      } @else if (error()) {
-        <p role="alert">No se pudo cargar el banco de preguntas.</p>
-      } @else {
-        <p>Cargando preguntas…</p>
-      }
+      </main>
     </ion-content>
   `,
 })

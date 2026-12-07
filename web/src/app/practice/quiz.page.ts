@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  IonButton, IonContent, IonHeader, IonRadio, IonRadioGroup, IonTitle, IonToolbar,
+  IonButton, IonCard, IonContent, IonHeader, IonRadio, IonRadioGroup, IonTitle, IonToolbar,
 } from '@ionic/angular';
 import { ProgressService } from '../core/progress.service';
 import { OptionLetter } from '../core/contracts';
@@ -10,28 +10,47 @@ import { PracticeSessionService } from './practice-session.service';
 
 @Component({
   selector: 'app-practice-quiz',
-  imports: [IonButton, IonContent, IonHeader, IonRadio, IonRadioGroup, IonTitle, IonToolbar, MathTextComponent],
+  imports: [IonButton, IonCard, IonContent, IonHeader, IonRadio, IonRadioGroup, IonTitle, IonToolbar, MathTextComponent],
   template: `
-    <ion-header><ion-toolbar><ion-title>Pregunta {{ index() + 1 }} de {{ session.questions.length }}</ion-title></ion-toolbar></ion-header>
-    <ion-content class="ion-padding">
-      @if (question(); as current) {
-        <h1>Pregunta {{ index() + 1 }} de {{ session.questions.length }}</h1>
-        <p><app-math-text [text]="current.stem" /></p>
-        <ion-radio-group [value]="selected()" (ionChange)="choose($event.detail.value)" aria-label="Elige una alternativa">
-          @for (letter of letters; track letter) {
-            <ion-radio [value]="letter" labelPlacement="end" justify="start">
-              <span>{{ letter }}) <app-math-text [text]="current.options[letter]" /></span>
-            </ion-radio>
-          }
-        </ion-radio-group>
-        <div class="controls">
-          @if (index() > 0) { <ion-button fill="outline" (click)="previous()">Anterior</ion-button> }
-          <ion-button [disabled]="!selected()" (click)="next()">{{ index() === session.questions.length - 1 ? 'Ver resultados' : 'Siguiente' }}</ion-button>
-        </div>
-      }
+    <ion-header><ion-toolbar><ion-title>Practicar</ion-title></ion-toolbar></ion-header>
+    <ion-content>
+      <main class="page-shell">
+        @if (question(); as current) {
+          <h1>Pregunta {{ index() + 1 }} de {{ session.questions.length }}</h1>
+          <ion-card class="panel">
+            <p class="quiz-stem"><app-math-text [text]="current.stem" /></p>
+            <ion-radio-group [value]="selected()" (ionChange)="choose($event.detail.value)" aria-label="Elige una alternativa">
+              @for (letter of letters; track letter) {
+                <ion-radio [value]="letter" labelPlacement="end" justify="start" alignment="center" [class.chosen]="letter === selected()">
+                  <span class="quiz-option"><span class="letter-badge">{{ letter }}</span> <app-math-text [text]="current.options[letter]" /></span>
+                </ion-radio>
+              }
+            </ion-radio-group>
+            <div class="actions">
+              @if (index() > 0) { <ion-button fill="outline" (click)="previous()">Anterior</ion-button> }
+              <ion-button [disabled]="!selected()" (click)="next()">{{ index() === session.questions.length - 1 ? 'Ver resultados' : 'Siguiente' }}</ion-button>
+            </div>
+          </ion-card>
+        }
+      </main>
     </ion-content>
   `,
-  styles: '.controls { display: flex; justify-content: space-between; margin-top: 2rem; } ion-radio { display: flex; margin-block: 1rem; }',
+  styles: `
+    .quiz-stem { overflow-x: auto; font-size: 1.125rem; }
+    ion-radio-group { display: grid; gap: .625rem; min-inline-size: 0; }
+    ion-radio {
+      --color: var(--ion-color-medium);
+      --color-checked: var(--ink-blue);
+      display: block;
+      min-inline-size: 0;
+      padding: .625rem .75rem;
+      border: 1px solid var(--border-control);
+      border-radius: .65rem;
+    }
+    ion-radio.chosen { border-color: var(--ink-blue); background: var(--surface-blue); }
+    .quiz-option { display: flex; align-items: baseline; gap: .65rem; }
+    .quiz-option app-math-text { min-inline-size: 0; overflow: auto hidden; }
+  `,
 })
 export class QuizPage {
   protected readonly session = inject(PracticeSessionService);

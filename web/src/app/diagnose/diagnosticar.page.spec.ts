@@ -30,6 +30,91 @@ async function setup() {
 }
 
 describe('teacher diagnosis', () => {
+  it('loads the example from the button, renders its previews, and clears stale results', async () => {
+    const { page, fixture, embedder } = await setup();
+    page.counts.A = 12;
+    await page.runDiagnosis();
+    page.validationError.set('Error anterior');
+    fixture.detectChanges();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const exampleButton = [...root.querySelectorAll<HTMLElement>('ion-button')]
+      .find((button) => button.textContent?.trim() === 'Cargar ejemplo');
+    expect(exampleButton).toBeDefined();
+    exampleButton!.click();
+    await fixture.whenStable();
+
+    expect(page.stem).toBe('Resuelve la inecuación $-2x > 6$.');
+    expect(page.options).toEqual({ A: '$x < -3$', B: '$x > -3$', C: '$x < 3$', D: '$x > 3$' });
+    expect(page.answer).toBe('A');
+    expect(page.topic).toBe('inecuaciones');
+    expect(page.counts).toEqual({ A: null, B: null, C: null, D: null });
+    expect(page.results()).toEqual([]);
+    expect(page.validationError()).toBe('');
+    expect(root.querySelectorAll('.math-preview .katex')).toHaveLength(5);
+    expect(embedder.load).not.toHaveBeenCalled();
+  });
+
+  it('renders display math and retains the stem line breaks in the preview', async () => {
+    const { fixture } = await setup();
+    const root: HTMLElement = fixture.nativeElement;
+    const stem = root.querySelector<HTMLTextAreaElement>('ion-textarea')!;
+    stem.value = 'Primera línea\n$$\\frac{1}{2}$$\nÚltima línea';
+    stem.dispatchEvent(new CustomEvent('ionInput', { bubbles: true }));
+    await fixture.whenStable();
+    const preview = root.querySelector('.math-preview app-math-text');
+    expect(preview?.querySelector('.katex-display .mfrac')).toBeTruthy();
+    expect(preview?.firstChild?.textContent).toBe('Primera línea\n');
+    expect(preview?.lastChild?.textContent).toBe('\nÚltima línea');
+  });
+
+  it('keeps the alternative fields editable inside the Ionic radio group', async () => {
+    const { page, fixture } = await setup();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    const option = root.querySelector<HTMLInputElement>('.option-field ion-input')!;
+    const count = root.querySelector<HTMLInputElement>('.option-card ion-input[type="number"]')!;
+
+    for (const input of [option, count]) {
+      expect(input.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))).toBe(true);
+    }
+    option.value = '$x < 3$';
+    option.dispatchEvent(new CustomEvent('ionInput', { bubbles: true }));
+    count.value = '12';
+    count.dispatchEvent(new CustomEvent('ionInput', { bubbles: true }));
+    await fixture.whenStable();
+    expect(page.options.A).toBe('$x < 3$');
+    expect(page.counts.A).toBe(12);
+    expect(root.querySelector('.option-card .math-preview .katex')).toBeTruthy();
+
+    count.value = '';
+    count.dispatchEvent(new CustomEvent('ionInput', { bubbles: true }));
+    expect(page.counts.A).toBeNull();
+  });
+
+  it('shows a score bar on the similarity scale and a neutral notice below the threshold', async () => {
+    const { page, fixture, embedder } = await setup();
+    page.options.A = '$x < 3$';
+    embedder.embed.mockResolvedValueOnce(vectors).mockResolvedValueOnce([
+      new Float32Array([0.8, 0.5, -0.3]), new Float32Array([0, 0, 0]), vectors[2],
+    ]);
+    await page.runDiagnosis();
+    await fixture.whenStable();
+
+    const root: HTMLElement = fixture.nativeElement;
+    const cards = root.querySelectorAll('[data-distractor]');
+    const scores = cards[0].querySelectorAll('meter');
+    expect(cards[0].querySelector('.math-preview .katex')).toBeTruthy();
+    expect(scores).toHaveLength(3);
+    expect(scores[0].value).toBeCloseTo(0.8);
+    expect(scores[0].getAttribute('aria-label')).toBe('Similitud');
+    expect(scores[2].min).toBe(-1);
+    expect(scores[2].value).toBeCloseTo(-0.3);
+    expect(cards[1].querySelector('.notice')?.textContent).toBe('Sin diagnóstico claro');
+    expect(cards[1].querySelector('meter')).toBeNull();
+  });
+
   it('shows exactly the three distractors after diagnosis', async () => {
     const { page, fixture } = await setup();
     await page.runDiagnosis(); fixture.detectChanges();

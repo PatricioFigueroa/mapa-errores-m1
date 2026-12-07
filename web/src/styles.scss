@@ -1,1 +1,233 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --ion-color-primary: #2e86ab;
+  --ion-color-primary-rgb: 46, 134, 171;
+  --ion-color-primary-contrast: #000;
+  --ion-color-primary-contrast-rgb: 0, 0, 0;
+  --ion-color-primary-shade: #287696;
+  --ion-color-primary-tint: #4392b3;
+
+  --ion-color-secondary: #1b1f3b;
+  --ion-color-secondary-rgb: 27, 31, 59;
+  --ion-color-secondary-contrast: #fff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #181b34;
+  --ion-color-secondary-tint: #32354f;
+
+  --ion-color-danger: #d7263d;
+  --ion-color-danger-rgb: 215, 38, 61;
+  --ion-color-danger-contrast: #fff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #bd2136;
+  --ion-color-danger-tint: #db3c50;
+
+  --ion-color-success: #3f9c5a;
+  --ion-color-success-rgb: 63, 156, 90;
+  --ion-color-success-contrast: #1b1f3b;
+  --ion-color-success-contrast-rgb: 27, 31, 59;
+  --ion-color-success-shade: #37894f;
+  --ion-color-success-tint: #52a66b;
+
+  --ion-color-light: #f1f3f7;
+  --ion-color-light-rgb: 241, 243, 247;
+  --ion-color-light-contrast: #1b1f3b;
+  --ion-color-light-contrast-rgb: 27, 31, 59;
+  --ion-color-light-shade: #d4d6d9;
+  --ion-color-light-tint: #f2f4f8;
+
+  --ion-color-medium: #4a5068;
+  --ion-color-medium-rgb: 74, 80, 104;
+  --ion-color-medium-contrast: #fff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #41465c;
+  --ion-color-medium-tint: #5c6277;
+
+  --ion-background-color: var(--ion-color-light);
+  --ion-background-color-rgb: var(--ion-color-light-rgb);
+  --ion-text-color: var(--ion-color-medium);
+  --ion-text-color-rgb: var(--ion-color-medium-rgb);
+  --ion-font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --surface: #fff;
+  --surface-blue: #eaf4f8;
+  --ink-blue: #215c76;
+  --border-soft: #d9e0ea;
+  --border-control: #758197;
+  --card-radius: 1rem;
+  --card-shadow: 0 2px 4px rgb(27 31 59 / 4%), 0 8px 24px rgb(27 31 59 / 6%);
+  --page-width: 860px;
+  --page-gutter: clamp(1rem, 4vw, 2rem);
+}
+
+html {
+  font-size: 100%;
+}
+
+body {
+  font: 1rem/1.55 var(--ion-font-family);
+}
+
+ion-toolbar {
+  --background: var(--surface);
+  --color: var(--ion-color-secondary);
+  --min-height: 3.75rem;
+  --padding-start: max(var(--page-gutter), calc((100% - var(--page-width)) / 2 + var(--page-gutter)));
+  --padding-end: var(--padding-start);
+}
+
+ion-header {
+  border-block-end: 1px solid var(--border-soft);
+}
+
+ion-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.page-shell {
+  display: grid;
+  gap: clamp(1rem, 3vw, 1.5rem);
+  inline-size: 100%;
+  max-inline-size: var(--page-width);
+  margin-inline: auto;
+  padding: clamp(1.5rem, 5vw, 3rem) var(--page-gutter);
+  line-height: 1.55;
+}
+
+.page-shell :is(h1, h2, h3, h4, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.page-shell :is(h1, h2, h3, h4) {
+  color: var(--ion-color-secondary);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.page-shell h1 {
+  font-size: clamp(1.85rem, 5.5vw, 3rem);
+  letter-spacing: -.035em;
+}
+
+.page-shell h2 { font-size: 1.375rem; }
+.page-shell h3 { font-size: 1.125rem; }
+.page-shell h4 { font-size: 1rem; }
+
+.page-intro,
+.page-section {
+  display: grid;
+  gap: .75rem;
+  min-inline-size: 0;
+}
+
+.page-intro {
+  padding-block-end: .25rem;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.page-shell ion-card {
+  --background: var(--surface);
+  --color: var(--ion-color-medium);
+  min-inline-size: 0;
+  margin: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  font: inherit;
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: .875rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.letter-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: .6rem;
+  background: var(--surface-blue);
+  color: var(--ink-blue);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+  align-items: center;
+}
+
+ion-button {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  margin: 0;
+  --border-radius: .65rem;
+  --box-shadow: none;
+  --background: var(--ink-blue);
+  --background-activated: var(--ion-color-secondary);
+  --background-hover: var(--ion-color-secondary);
+  --color: #fff;
+  font-size: .9375rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+
+ion-button[fill='outline'] {
+  --background: transparent;
+  --border-color: var(--ion-color-primary);
+  --border-width: 1px;
+  --color: var(--ink-blue);
+  --background-activated: var(--surface-blue);
+  --background-hover: var(--surface-blue);
+}
+
+a, ion-back-button {
+  color: var(--ink-blue);
+  --color: var(--ink-blue);
+}
+
+:is(a, ion-radio):focus-visible,
+:is(ion-button, ion-back-button, ion-card)::part(native):focus-visible {
+  outline: 3px solid var(--ink-blue);
+  outline-offset: -3px;
+  border-radius: .45rem;
+}
+
+.notice {
+  padding: .75rem 1rem;
+  border-radius: .6rem;
+  background: var(--ion-color-light);
+}
+
+.notice-error {
+  border-inline-start: 3px solid var(--ion-color-danger);
+  background: #fff0f2;
+  color: var(--ion-color-danger-shade);
+}
+
+app-math-text .katex-display {
+  overflow: auto hidden;
+  padding-block: .2em;
+}
+
+app-math-text .math-error {
+  color: var(--ion-color-danger-shade);
+  font-family: monospace;
+}
+
+@media (max-width: 38rem) {
+  .card-grid { grid-template-columns: minmax(0, 1fr); }
+}
