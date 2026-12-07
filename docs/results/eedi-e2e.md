@@ -47,9 +47,20 @@ Se repite lo del piloto: el router pierde acierto porque, si elige mal el área,
 
 gpt-6.2-sol revisó la corrida y el análisis. Reprodujo las cifras, confirmó que las 3.476 parejas de entrenamiento no comparten preguntas ni enunciados con el fold 0, que el checkpoint guardado reproduce exactamente las 375 listas y que cambiar las etiquetas correctas no altera ningún prompt (el selector no las ve). Señaló la desviación de orden descrita arriba.
 
+## Ablación: orden al azar (exploratoria, decidida después de ver el resultado)
+
+Se repitió v0 con los mismos 375 candidatos, pero en un orden al azar fijo por pregunta y repetición (`bench run --shuffle`), de modo que el selector no sabe cuál era la primera sugerencia del buscador.
+
+| | Acierto | Frente al buscador solo |
+|---|---:|---:|
+| v0 con el orden del buscador | 23,2% | +13,9 puntos |
+| v0 con orden al azar | 20,7% | +11,3 puntos (IC95% de +6,8 a +15,6) |
+
+El orden del buscador aporta poco: con orden al azar el acierto baja 2,5 puntos (IC95% de −5,5 a +0,4; p = 0,11). La mayor parte de la mejora viene de que el selector lee la pregunta y los candidatos, no de copiar la primera sugerencia.
+
 ## Límites
 
 - Es inglés y Eedi. No dice nada todavía sobre el catálogo en español ni sobre preguntas PAES.
 - Un solo modelo selector y un solo checkpoint. El selector es un modelo comercial que pudo haber visto los datos públicos de Eedi; eso no se puede descartar desde aquí.
-- El selector ve las 25 agrupadas por área. No se midió el efecto del orden: un orden al azar podría cambiar el resultado.
+- El selector ve las 25 agrupadas por área. El orden al azar se probó después y quita 2,5 puntos (ver arriba).
 - Las áreas de los errores que no aparecen en los folds 1 a 4 se asignan por el nombre más parecido, y no coinciden con el área de la pregunta en cerca del 27% de esas tareas, contra 11% en las demás. Eso perjudica a v1 y v2, no a v0 ni al buscador.
