@@ -28,3 +28,9 @@ def test_embedding_retriever_runs_on_cpu():
     r = EmbeddingRetriever("intfloat/multilingual-e5-small", device="cpu")
     r.fit(["adds numerators and denominators", "forgets the negative sign"])
     assert r.rank([format_query("1/2+1/3", "5/6", "2/5")], k=2)[0].shape == (1, 2)
+
+
+def test_bm25_ignores_the_e5_query_template():
+    r = BM25Retriever()
+    r.fit(["gives a wrong answer to the question", "adds numerators", "forgets the sign"])
+    assert r.rank([format_query("1/2 + 1/3", "5/6", "adds")], k=1)[0][0, 0] == 1

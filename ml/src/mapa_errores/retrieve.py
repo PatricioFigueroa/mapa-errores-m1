@@ -35,12 +35,16 @@ def _tokens(text: str) -> list[str]:
     return re.findall(r"\w+", text.lower())
 
 
+# the labels format_query adds for E5; as BM25 terms they would favour catalogue names that say "answer"/"question"
+_TEMPLATE = re.compile(r"^(?:query: )?(?:Wrong answer|Correct answer|Question): ", re.MULTILINE)
+
+
 class BM25Retriever:
     def fit(self, catalog_names: list[str], train: pd.DataFrame | None = None) -> None:
         self.model = BM25Okapi([_tokens(name) for name in catalog_names])
 
     def rank(self, queries: list[str], k: int = 25) -> tuple[np.ndarray, np.ndarray]:
-        return _top(np.array([self.model.get_scores(_tokens(query)) for query in queries]), k)
+        return _top(np.array([self.model.get_scores(_tokens(_TEMPLATE.sub("", query))) for query in queries]), k)
 
 
 class EmbeddingRetriever:

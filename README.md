@@ -40,7 +40,7 @@ The full design (in Spanish) is in [`docs/diseno.md`](docs/diseno.md); the work 
 | Reranker benchmark | Three architectures tested in a conditional pilot. The [end-to-end comparison](docs/results/bench-piloto.md#comparación-con-la-primera-sugerencia-del-buscador) tracks retrieval misses and whether a selector corrects or loses the first suggestion. Spanish accuracy remains unmeasured against teacher labels. |
 | In-browser model export, PWA, deployment | Pending |
 
-Result on the Eedi data, cross-validated over 5 folds (839 to 894 held-out pairs each, 2,587 candidate misconceptions): fine-tuning raises MAP@25 from 0.061 ± 0.008 (zero-shot) to 0.208 ± 0.008, and from 0.090 to 0.192 on misconceptions never seen in training; BM25 scores 0.056. Full table: [`docs/results/`](docs/results/). Every figure here comes from a reproducible run.
+Result on the Eedi data, cross-validated over 5 folds (839 to 894 held-out pairs each, 2,587 candidate misconceptions): fine-tuning raises MAP@25 from 0.061 ± 0.008 (zero-shot) to 0.208 ± 0.008, and from 0.090 to 0.192 on misconceptions never seen in training; BM25 scores 0.062, level with zero-shot e5. Full table: [`docs/results/`](docs/results/). Every figure here comes from a reproducible run.
 
 ## Run it
 
