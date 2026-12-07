@@ -9,20 +9,20 @@ Convenciones:
 - Los comandos están escritos para Git Bash, desde la raíz del repositorio salvo que se indique otra carpeta.
 - Cada fase termina con un **criterio de salida**. No se pasa a la siguiente sin cumplirlo o sin anotar por qué se omite.
 
-## Estado al 2026-11-15
+## Estado al 2026-12-07
 
 | Pieza | Estado | Verificado cómo |
 |---|---|---|
 | `contracts/` | Completo | `uv run contracts/validate.py` y CI |
-| `ml/` métricas, cargador, particiones, recuperadores, afinado, CLI | Escrito | 26 pruebas con fixtures inventados; **nada probado con datos reales ni en GPU** |
-| `server/` | Completo | 17 pruebas; probado contra un modelo local de Ollama |
-| `web/` esqueleto, cara estudiante, cara profesor | Escrito | 34 pruebas, lint y build; **ninguna cara recorrida a mano con el modelo real** |
+| `ml/` métricas, cargador, particiones, recuperadores, afinado, CLI | Implementado | Afinado en GPU y evaluado con Eedi en cinco folds. Véase [resultados](results/README.md). |
+| `server/` | Completo | 17 casos de prueba. Prueba local con `npm run smoke` y un proveedor configurado, como Ollama. |
+| `web/` esqueleto, cara estudiante, cara profesor | Escrito | 35 casos de Angular y tres pruebas del script de KaTeX. Lint y build en verde. Pendiente el recorrido con el modelo real. |
 | Catálogo en español | Borrador de 74 entradas, siete temas | Valida contra el esquema; sin revisión del autor |
-| Banco en español, etiquetas, evaluación, exportación, PWA, despliegue | No empezado | — |
+| Banco en español, etiquetas, evaluación, exportación, PWA, despliegue | Banco convertido: 138 preguntas. Etiquetas docentes y evaluación reservada pendientes. Exportación Python en rama. PWA y despliegue pendientes. | [Partición](../data/es/split.json), 42 de desarrollo y 96 de prueba. |
 
-Hallazgos de la inspección de hoy que cambian el plan:
+Hallazgos de la inspección del 2026-11-15:
 
-1. **Ya hay 10 guías, no 7** (se sumaron geometría, probabilidad y una más), además de un ensayo. El banco inicial puede llegar a unas 150 preguntas. El borrador de catálogo no cubre los temas nuevos.
+1. El conjunto tiene 10 guías, incluido el ensayo como G10, con 150 preguntas antes de excluir las que tienen figura. El borrador de catálogo cubre los siete temas iniciales.
 2. **Las soluciones de las guías ya explican cada distractor** ("A multiplica…; B calcula…"). Eso acelera mucho el etiquetado: el motivo de cada alternativa incorrecta ya está escrito por el autor.
 3. **Disco C: con 24 GB libres (96 % usado).** El entorno de Python con PyTorch pesa cerca de 5 GB y hay copias de trabajo descartables que ocupan varios GB. La fase 0 es obligatoria antes de entrenar.
 4. Al revisar el formato se vieron las soluciones de las preguntas 1 a 10 de la guía 1. Por eso la guía 1 completa pasa al conjunto de desarrollo (fase 5).
@@ -52,7 +52,7 @@ Objetivo: dejar una sola copia del proyecto, espacio para entrenar y el perfil d
    cd server && npm ci && npm test && cd ..
    cd web && npm ci && npm run lint && npm test && npm run build && cd ..
    ```
-   Esperado: 26, 17 y 34 pruebas en verde. `uv sync` descarga PyTorch con CUDA (unos 2,5 GB).
+   Ejecutar las suites de CI. La suite rápida de ML usa `uv run pytest -m "not slow"`.
 6. **GitHub:** fijar el repositorio en el perfil ("Customize your pins"); agregar temas en "About" (`education`, `mathematics`, `information-retrieval`, `sentence-transformers`, `onnx`, `angular`, `ionic`); en Settings → Profile activar "Private contributions" si se quiere que el gráfico cuente trabajo privado.
 
 **Criterio de salida:** `git branch` muestra solo `main`; las tres suites pasan en la copia principal; 20 GB libres.
@@ -93,7 +93,7 @@ Dónde mirar si falla:
 | La matemática no se compone | `web/src/app/shared/math-text.component.ts` |
 | Los artefactos no cargan | `web/scripts/copy-fixtures.mjs`, `web/src/app/core/artifacts.service.ts` |
 
-Limpieza menor **[Modelo]**: `web/src/app/pages/practicar.page.ts` y `web/src/app/pages/diagnosticar.page.ts` quedaron sin uso; borrarlos si `grep -rn "pages/practicar.page\|pages/diagnosticar.page" web/src` no devuelve nada.
+Limpieza menor **[Modelo]**: `web/src/app/pages/practicar.page.ts` sigue sin referencias en las rutas.
 
 Registrar lo observado en `docs/results/navegador.md`: fecha, navegador, tiempos, capturas, fallos.
 
@@ -113,7 +113,7 @@ Objetivo: tener los datos en local, confirmar su forma y obtener los primeros n�
    ls ../data/eedi
    ```
    Esperado: `train.csv`, `test.csv`, `misconception_mapping.csv`, `sample_submission.csv`. Si llega un `.zip`, descomprimirlo ahí mismo.
-4. **Confirmar la forma.** El cargador asume estas columnas **[Sin verificar]**: `QuestionId`, `ConstructName`, `SubjectName`, `CorrectAnswer`, `QuestionText`, `AnswerAText`…`AnswerDText`, `MisconceptionAId`…`MisconceptionDId`; y `MisconceptionId`, `MisconceptionName`.
+4. **Confirmar la forma.** Las columnas comprobadas se documentan en [datos-eedi.md](datos-eedi.md).
    ```bash
    uv run python -c "import pandas as pd; d=pd.read_csv('../data/eedi/train.csv'); print(list(d.columns)); print(len(d))"
    uv run python -c "from pathlib import Path; from mapa_errores.data import load_pairs, load_catalog, count_unlabelled as c; p=Path('../data/eedi'); x=load_pairs(p); print(len(x), x.question_id.nunique(), len(load_catalog(p)), c(p))"
@@ -149,7 +149,7 @@ Lanzar:
 
 ```bash
 cd ml
-uv run python scripts/train.py --data ../data/eedi --fold 0 --seed 0 --out runs/e5s-fold0-seed0
+uv run python scripts/train.py --data ../data/eedi --fold 0 --seed 0 --out runs/e5s-fold0-seed0 --keep-model
 ```
 
 Qué observar y qué hacer:
@@ -161,7 +161,7 @@ Qué observar y qué hacer:
 | Traza de "access violation" al terminar pero el proceso sale con código 0 | Se vio en la prueba de humo en CPU. Comprobar que la carpeta de salida carga: `uv run mapa-errores diagnose --model runs/e5s-fold0-seed0 --catalog ../data/eedi --stem "x" --correct "1" --wrong "2"` |
 | Más de 90 minutos por corrida | Bajar `epochs` a 2 y anotarlo; afecta el presupuesto de la fase 4 |
 
-Al terminar, `docs/results/finetuned-fold0-seed0.json` debe traer métricas, minutos y memoria máxima. Escribir `docs/results/README.md` con la tabla de cuatro filas (frecuencia, BM25, e5 sin afinar, e5 afinado) para la partición 0 y la configuración que funcionó.
+Las métricas, el tiempo y el pico de memoria del fold 0 están en `docs/results/finetuned-fold0-seed0.json`. La tabla comparativa está en [resultados](results/README.md).
 
 **Si el afinado no supera a e5 sin afinar**, revisar en este orden antes de cambiar nada más:
 
@@ -181,13 +181,10 @@ Documentación: `https://sbert.net/docs/sentence_transformer/training_overview.h
 
 Objetivo: números defendibles, no una sola corrida.
 
-1. Crear `ml/scripts/crossval.py`: argumentos `--data`, `--folds` (lista, por defecto `0 1 2 3 4`), `--seeds` (por defecto `0 1 2`), `--out-dir`. Por cada par ejecuta lo mismo que `train.py` y escribe `docs/results/runs/eedi-fold{k}-seed{s}.json` con las claves de `evaluate` más `fold`, `seed`, `minutes`, `peak_vram_mb` y la configuración. Si el archivo ya existe, salta esa corrida (permite reanudar).
-2. Crear `ml/scripts/report.py`: lee `docs/results/runs/*.json` y `baselines-fold*.json` y regenera `docs/results/README.md` con media y desviación estándar de `map25`, `recall25`, `top1`, `map25_seen`, `map25_unseen` por método. Prueba unitaria con dos JSON inventados.
-3. Presupuesto: si una corrida de la fase 3 tomó más de 40 minutos, usar 3 particiones y 2 semillas (6 corridas) y decirlo en la tabla.
-4. Borrar los puntos de control intermedios de `ml/runs/` al terminar cada corrida, dejando solo el modelo final de la mejor configuración: cada carpeta pesa cerca de 500 MB.
-5. Variante `libre`: es el modelo base sin afinar, salvo que se verifique la licencia MIT del conjunto MaE (`https://github.com/nancyotero-projects/math-misconceptions`, leer el archivo `LICENSE`) y se decida afinarlo con él. Anotar la decisión.
+1. Desde `ml/`, ejecutar `scripts/baselines.py` una vez por fold del 0 al 4 y `scripts/train.py` con semilla 0 en esos cinco folds, más las semillas 1 y 2 en el fold 0. Los JSON están en `docs/results/`. Para imprimir la tabla, ejecutar `uv run python scripts/report.py --results ../docs/results`. `scripts/train.py` borra el modelo al terminar la evaluación, salvo con `--keep-model`.
+2. Variante `libre`: es el modelo base sin afinar, salvo que se verifique la licencia MIT del conjunto MaE (`https://github.com/nancyotero-projects/math-misconceptions`, leer el archivo `LICENSE`) y se decida afinarlo con él. Anotar la decisión.
 
-**Criterio de salida:** `docs/results/README.md` generado por `report.py`, con dispersión, y enlazado desde el README principal.
+**Criterio de salida:** tabla con dispersión reproducible con `report.py`, publicada en `docs/results/README.md` y enlazada desde el README principal.
 
 ---
 
@@ -209,10 +206,10 @@ Formato observado de `guiaN.md` (carpeta local de las guías, subcarpeta `tex/`)
 
 Pasos:
 
-1. Crear `ml/scripts/guides_to_bank.py` con argumentos `--guides-dir` y `--out`. Por cada guía produce preguntas con `id` `G{NN}-{QQ}` (por ejemplo `G03-07`), `topic` según la tabla de abajo, `skill`, `difficulty`, `stem`, `options`, `answer`, `solution`, y `tags` con una lista vacía por cada distractor.
+1. Desde `ml/`, ejecutar `uv run python -m mapa_errores.guides --guides-dir RUTA_GUIAS --out ../data/es/private`.
 2. Reglas de calidad del conversor, cada una con su prueba sobre un fragmento **inventado** con el mismo formato (no copiar preguntas reales al fixture):
    - falla con mensaje claro si una pregunta no tiene exactamente cuatro alternativas o si su clave no está en la tabla;
-   - marca `"has_figure": true` si el enunciado o una alternativa contiene `![`, `\includegraphics` o la palabra "figura"; esas preguntas se excluyen del banco de la versión 1 y se listan en la salida (esto exige agregar el campo opcional al esquema, en un commit propio de `contracts/`);
+   - Las preguntas con figura se marcan en `items.json` y se excluyen de `bank.json` y `split.json`.
    - conserva el LaTeX tal cual y normaliza solo espacios.
 3. Temas (`topic`):
 
@@ -231,7 +228,7 @@ Pasos:
 
 4. **Partición fija, decidida hoy:** desarrollo = toda la guía 1 más las preguntas 1, 6 y 11 de cada una de las demás guías; prueba = el resto. Con 10 guías de 15 preguntas son 42 de desarrollo y 108 de prueba, menos las excluidas por figura. Escribir `data/es/split.json` (`{"dev": [...], "test": [...]}`) generado por el mismo script, con una prueba que verifique que la regla se cumple y que no hay intersección.
 5. Comprobar que todo el LaTeX compila: crear `web/scripts/check-latex.mjs`, que recorre `stem`, `options` y `solution` de un `bank.json` y llama a `katex.renderToString` con `throwOnError: true`, imprimiendo `id` y campo de cada fallo. Arreglar las guías en su origen, no el JSON.
-6. Extender `contracts/validate.py` con `--only bank` para validar un banco suelto (hoy exige el directorio completo).
+6. Desde la raíz, ejecutar `uv run contracts/validate.py --only bank data/es/private/bank.json`.
 
 Límite honesto que debe quedar escrito en `docs/results/`: el autor escribió las preguntas, así que el diseño del catálogo no es ciego a ellas. Lo que sí se controla: partición fijada antes, catálogo congelado por commit antes de etiquetar la prueba, umbrales ajustados solo con desarrollo, y tasa de "fuera del catálogo" reportada.
 
@@ -274,7 +271,7 @@ Es el trabajo que más valor aporta y el único que no se puede delegar.
    - es específica: dos distractores distintos no deberían caer en ella por razones distintas;
    - es reutilizable: aplica a más de una pregunta posible;
    - `description` trae un ejemplo mínimo en LaTeX; `activity` propone algo que el estudiante puede hacer solo en cinco minutos.
-5. Guardar como `data/es/catalog.json`, validar (`uv run contracts/validate.py --only catalog`, a agregar junto con `--only bank`) y **congelar**: commit y etiqueta `git tag catalogo-v1`. Después de esa etiqueta el catálogo no cambia hasta terminar la fase 7.
+5. Guardar como `data/es/catalog.json`, validar contra `contracts/catalog.schema.json` y **congelar**: commit y etiqueta `git tag catalogo-v1`. Después de esa etiqueta el catálogo no cambia hasta terminar la fase 7.
 
 Dónde buscar ideas de errores (pistas para búsqueda; confirmar cada referencia antes de citarla):
 
@@ -298,7 +295,7 @@ Etiquetar 300 distractores en una planilla con LaTeX crudo es inviable. Se const
 
 1. Escribir `data/es/pauta.md` antes de etiquetar: cuándo usar "ambiguo", cuándo "fuera del catálogo", qué hacer si dos errores aplican (el más específico primero).
 2. Etiquetar desarrollo (42 preguntas). Ajustar la pauta si algo no quedó claro. **Aquí** todavía se puede tocar el catálogo; después se congela (6.1, paso 5).
-3. Etiquetar prueba (hasta 108 preguntas, unas 320 distractores). Ritmo de referencia: 40 distractores por sesión de 45 minutos, es decir unas ocho sesiones. Es una estimación, no una medición.
+3. Etiquetar las 96 preguntas reservadas (288 distractores). Ritmo de referencia: 40 distractores por sesión de 45 minutos, es decir unas ocho sesiones. Es una estimación, no una medición.
 4. Dos semanas después: modo repetición con el 20 % de la prueba, sin ver las etiquetas anteriores.
 5. Segundo docente: 30 distractores de la prueba, con la misma herramienta y la misma pauta.
 6. `ml/scripts/agreement.py` **[Modelo]**: lee dos `labels.json` y entrega acuerdo simple y kappa de Cohen, con prueba sobre un caso de valor conocido. Publicar ambos números (autor contra sí mismo, autor contra segundo docente) en `docs/results/etiquetado.md`.
@@ -359,7 +356,7 @@ La web funciona sin servidor. Esta fase solo agrega "ordenar texto pegado" y "ej
 1. **[Tú]** Crear una clave de Groq nueva solo para este proyecto y leer los límites reales del plan gratuito en `https://console.groq.com/docs/rate-limits`.
 2. Elegir alojamiento gratuito para Node comprobando en su documentación actual: que ejecute Express, que no cobre, cuánto tarda en despertar y si permite variables de entorno secretas. Candidatos a revisar: Vercel, Render. **[Sin verificar]**
 3. Configurar `LLM_*`, `ALLOWED_ORIGINS` (solo el origen público de la web), `DAILY_CAP`, `PER_MINUTE`.
-4. Probar con `server/scripts/smoke.ts` contra la URL pública, y agotar el tope a propósito para ver el respaldo en la web.
+4. Probar `/api/structure` y `/api/reinforce` directamente en la URL pública y agotar el tope para comprobar el respaldo en la web.
 5. Si ningún alojamiento gratuito sirve: se publica sin servidor. No es un fracaso; el diseño lo contempla.
 
 ---
