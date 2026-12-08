@@ -1,8 +1,22 @@
 import { Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { ARTIFACTS_BASE_URL, ArtifactsService, FIXTURE_MODEL_ID } from './artifacts.service';
 
 export type ModelSource = { kind: 'hub'; id: string } | { kind: 'local'; path: string };
-export const MODEL_SOURCE = new InjectionToken<ModelSource>('MODEL_SOURCE', {
-  providedIn: 'root', factory: () => ({ kind: 'hub', id: 'Xenova/multilingual-e5-small' }),
+export const MODEL_SOURCE = new InjectionToken<() => Promise<ModelSource>>('MODEL_SOURCE', {
+  providedIn: 'root',
+  factory: () => {
+    const artifacts = inject(ArtifactsService);
+    const base = inject(ARTIFACTS_BASE_URL);
+    return async () => {
+      const manifest = await artifacts.loadManifest();
+      if (manifest.model_id === FIXTURE_MODEL_ID) {
+        return { kind: 'hub', id: 'Xenova/multilingual-e5-small' };
+      }
+      const directory = new URL(base, document.baseURI);
+      // Transformers.js only probes local tokenizer metadata for relative URL paths.
+      return { kind: 'local', path: new URL('model', directory).pathname };
+    };
+  },
 });
 
 type WorkerReply =
@@ -26,9 +40,21 @@ export class EmbedderService {
     if (this.loading) return this.loading;
     this.status.set('loading');
     this.progress.set(0);
-    this.worker = new Worker(new URL('./embedder.worker', import.meta.url), { type: 'module' });
-    this.loading = new Promise<void>((resolve, reject) => {
-      const worker = this.worker!;
+    this.loading = this.startWorker().catch((error: unknown) => {
+      this.worker?.terminate();
+      this.worker = undefined;
+      this.loading = undefined;
+      this.status.set('error');
+      throw error;
+    });
+    return this.loading;
+  }
+
+  private async startWorker(): Promise<void> {
+    const source = await this.source();
+    const worker = new Worker(new URL('./embedder.worker', import.meta.url), { type: 'module' });
+    this.worker = worker;
+    return new Promise<void>((resolve, reject) => {
       worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
         if (data.type === 'progress') this.progress.set(Math.max(0, Math.min(1, data.value)));
         if (data.type === 'ready') { this.status.set('ready'); this.progress.set(1); resolve(); }
@@ -38,14 +64,13 @@ export class EmbedderService {
         }
         if (data.type === 'error') {
           const error = new Error(data.message);
-          if (data.id === undefined) { this.status.set('error'); reject(error); }
+          if (data.id === undefined) { reject(error); }
           else { this.pending.get(data.id)?.reject(error); this.pending.delete(data.id); }
         }
       };
       worker.onerror = () => { this.status.set('error'); reject(new Error('Model worker failed')); };
-      worker.postMessage({ type: 'load', source: this.source });
-    }).catch((error: unknown) => { this.loading = undefined; throw error; });
-    return this.loading;
+      worker.postMessage({ type: 'load', source });
+    });
   }
 
   async embed(texts: string[]): Promise<Float32Array[]> {

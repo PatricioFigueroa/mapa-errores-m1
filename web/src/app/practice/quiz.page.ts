@@ -59,10 +59,10 @@ export class QuizPage {
   protected readonly letters: OptionLetter[] = ['A', 'B', 'C', 'D'];
   protected readonly index = signal(0);
   protected readonly question = computed(() => this.session.questions[this.index()]);
-  protected readonly selected = computed(() => {
+  protected selected(): OptionLetter | undefined {
     const current = this.question();
     return current ? this.session.chosen(current.id) : undefined;
-  });
+  }
 
   constructor() {
     if (!this.session.hasQuestions()) void this.router.navigateByUrl('/practicar', { replaceUrl: true });

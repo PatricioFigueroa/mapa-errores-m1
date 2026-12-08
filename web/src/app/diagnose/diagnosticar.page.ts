@@ -4,7 +4,7 @@ import {
   IonBackButton, IonButton, IonButtons, IonCard, IonContent, IonHeader, IonInput, IonItem,
   IonList, IonRadio, IonRadioGroup, IonTextarea, IonTitle, IonToolbar,
 } from '@ionic/angular';
-import { ArtifactsService } from '../core/artifacts.service';
+import { ArtifactsService, FIXTURE_MODEL_ID } from '../core/artifacts.service';
 import { ApiService } from '../core/api.service';
 import { Bank, Catalog, CatalogItem, Manifest, OptionLetter, Question, Tag } from '../core/contracts';
 import { EmbedderService } from '../core/embedder.service';
@@ -83,7 +83,7 @@ export class DiagnosticarPage {
       const [catalog, manifest] = await Promise.all([this.artifacts.loadCatalog(), this.artifacts.loadManifest()]);
       this.catalog = catalog; this.manifest = manifest;
       if (!this.catalogVectors) {
-        if (manifest.model_id === 'fixture-random-vectors') {
+        if (manifest.model_id === FIXTURE_MODEL_ID) {
           const vectors = await this.embedder.embed(catalog.items.map((item) => formatPassage(item.name)));
           this.catalogVectors = Float32Array.from(vectors.flatMap((vector) => Array.from(vector)));
         } else this.catalogVectors = await this.artifacts.loadEmbeddings();
@@ -91,7 +91,7 @@ export class DiagnosticarPage {
       const answer = this.answer;
       const distractors = LETTERS.filter((letter) => letter !== answer);
       const queries = await this.embedder.embed(distractors.map((letter) => formatQuery(this.stem, this.options[answer], this.options[letter])));
-      const dim = manifest.model_id === 'fixture-random-vectors' ? queries[0].length : manifest.dim;
+      const dim = manifest.model_id === FIXTURE_MODEL_ID ? queries[0].length : manifest.dim;
       const results = distractors.map((letter, i): DistractorResult => ({
         letter, wrong: this.options[letter], count: this.counts[letter],
         errors: diagnose(rankCatalog(queries[i], this.catalogVectors!, dim, 3), manifest.threshold).map(({ index, score }) => ({

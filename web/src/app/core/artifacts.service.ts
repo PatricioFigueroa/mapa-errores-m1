@@ -1,6 +1,8 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Bank, Catalog, Manifest } from './contracts';
 
+export const FIXTURE_MODEL_ID = 'fixture-random-vectors';
+
 /** Base URL of the artifact directory, relative to the document base href. */
 export const ARTIFACTS_BASE_URL = new InjectionToken<string>('ARTIFACTS_BASE_URL', {
   providedIn: 'root',

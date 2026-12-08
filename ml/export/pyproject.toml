@@ -1,0 +1,29 @@
+[project]
+name = "mapa-errores-export"
+version = "0.1.0"
+description = "CPU-only export of browser artifacts"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy",
+    "onnx>=1.23.2",
+    "onnxruntime",
+    "sentence-transformers[onnx]==5.7.0",
+    "torch==2.11.0",
+    "transformers==4.57.6",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["../tests/test_browser_export.py"]
+markers = ["slow: loads a cached model and checks export parity"]
+addopts = "-m 'not slow'"
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

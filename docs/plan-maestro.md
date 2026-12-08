@@ -76,7 +76,7 @@ Un modelo puede proponer borradores para H2 y H4. No puede cerrarlos ni inventar
 | P2 | hecho (7 corridas, no 15) | main | Opus | MAP@25 0,208 ± 0,008; ver docs/results/ |
 | P3 | hecho | main | Opus + Codex gpt-6.2-sol | 138 preguntas en la partición versionada (42 de desarrollo, 96 de prueba). Los conteos de LaTeX y del verificador corresponden a una ejecución local con las guías. Véase `.claude/skills/verify-items/SKILL.md`. Montaje con mcpfs pendiente. |
 | P4 | en desarrollo | main | Codex + Opus 5.5 | Comparación Eedi con fold reservado, catálogo completo y lista natural. v0 vio los candidatos agrupados por área. Buscador afinado 9,3 %, selector 23,2 % (+13,9 puntos); véase [el informe](results/eedi-e2e.md). Pendientes las etiquetas docentes y la evaluación reservada en español. |
-| P5 | implementado en Python; pendiente en main | `pkg/p5-browser-export` | Codex gpt-6.2-sol | `c9bd4ea`: exportación ONNX y comprobación de paridad en CPU; pendiente la comprobación en navegador. |
+| P5 | integrado | main | Codex | Proyecto uv independiente en `ml/export/`. Desde allí, `uv run --locked python ../scripts/export_artifacts.py …`, `uv run --locked python ../scripts/check_export_parity.py …` y `uv run --locked pytest`. Angular sirve el export seleccionado con `ARTIFACTS_DIR`. Véase el [plan P5](planes/2026-12-07-p5.md). |
 | W1 | hecho | main | Sonnet | visto en navegador |
 | W2 | fusionado; CI en verde | main | Codex gpt-6-luna | lint, tests y build pasan en CI; falta el recorrido completo en navegador |
 | W3 | fusionado; CI en verde | main | Codex gpt-6-sol | lint, tests y build pasan en CI; modelo real en navegador sin probar |

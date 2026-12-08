@@ -88,7 +88,7 @@
       <h2>Diagnóstico</h2>
       <div class="actions">
         <ion-button fill="outline" (click)="loadModel()"
-          [disabled]="embedder.status() === 'loading' || embedder.status() === 'ready'">Cargar modelo (118 MB)</ion-button>
+          [disabled]="embedder.status() === 'loading' || embedder.status() === 'ready'">Cargar modelo</ion-button>
         <ion-button (click)="runDiagnosis()" [disabled]="busy()">Diagnosticar</ion-button>
       </div>
       @if (embedder.status() === 'loading') {

@@ -1,5 +1,23 @@
-// Angular cannot read assets outside the workspace, so copy the contract fixtures in
-// before start/build. The copy is git-ignored; contracts/fixtures stays the only source.
-import { cpSync } from "node:fs";
+// Angular serves only workspace assets. Stage the copy before replacing the served directory.
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-cpSync(new URL("../../contracts/fixtures", import.meta.url), new URL("../public/assets/artifacts", import.meta.url), { recursive: true });
+const source = process.env.ARTIFACTS_DIR
+  ? resolve(process.env.ARTIFACTS_DIR)
+  : fileURLToPath(new URL("../../contracts/fixtures", import.meta.url));
+const assets = fileURLToPath(new URL("../public/assets", import.meta.url));
+const scratch = fileURLToPath(new URL("../tmp", import.meta.url));
+
+JSON.parse(readFileSync(join(source, "manifest.json"), "utf8"));
+mkdirSync(assets, { recursive: true });
+mkdirSync(scratch, { recursive: true });
+const staging = mkdtempSync(join(scratch, "artifacts-"));
+const destination = join(assets, "artifacts");
+try {
+  cpSync(source, staging, { recursive: true });
+  rmSync(destination, { recursive: true, force: true });
+  renameSync(staging, destination);
+} finally {
+  rmSync(staging, { recursive: true, force: true });
+}
