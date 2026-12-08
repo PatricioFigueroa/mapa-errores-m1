@@ -80,6 +80,6 @@ Un modelo puede proponer borradores para H2 y H4. No puede cerrarlos ni inventar
 | W1 | hecho | main | Sonnet | visto en navegador |
 | W2 | fusionado; CI en verde | main | Codex gpt-6-luna | lint, tests y build pasan en CI; falta el recorrido completo en navegador |
 | W3 | fusionado; CI en verde | main | Codex gpt-6-sol | lint, tests y build pasan en CI; modelo real en navegador sin probar |
-| W4 | pendiente | | | |
+| W4 | implementado | main | Codex | PWA de producción, bundle inicial de 482,74 kB y prueba sin conexión en Chrome con pesos locales y con Hub simulado. Pendientes instalación, accesibilidad y mediciones en notebook y teléfono. |
 | S1 | hecho | main | Codex gpt-6-luna + Fable | 17 casos de prueba. Prueba local con `npm run smoke` y un proveedor configurado, como Ollama. |
-| I1 | pendiente | | | |
+| I1 | preparación validada en local | main | Codex | Exports `eedi` y `libre` validados con preguntas inventadas, compilación para Pages y workflow inactivo. D1 y D2 siguen abiertas. Pendientes Hub definitivo, despliegue y ensayo de reproducción. [Instrucciones](planes/2026-12-08-w4-i1.md). |
