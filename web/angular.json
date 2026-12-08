@@ -30,6 +30,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "ort-wasm-simd-threaded.{mjs,wasm}",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "assets/ort"
               }
             ],
             "styles": [
@@ -37,17 +42,22 @@
               "node_modules/@ionic/angular/css/normalize.css",
               "node_modules/@ionic/angular/css/structure.css",
               "node_modules/@ionic/angular/css/typography.css",
-              "node_modules/katex/dist/katex.min.css",
+              {
+                "input": "node_modules/katex/dist/katex.min.css",
+                "bundleName": "katex",
+                "inject": false
+              },
               "src/styles.scss"
             ]
           },
           "configurations": {
             "production": {
+              "serviceWorker": "ngsw-config.json",
               "budgets": [
                 {
                   "type": "initial",
                   "maximumWarning": "700kB",
-                  "maximumError": "1MB"
+                  "maximumError": "700kB"
                 },
                 {
                   "type": "anyComponentStyle",

@@ -12,6 +12,8 @@ export const MODEL_SOURCE = new InjectionToken<() => Promise<ModelSource>>('MODE
       if (manifest.model_id === FIXTURE_MODEL_ID) {
         return { kind: 'hub', id: 'Xenova/multilingual-e5-small' };
       }
+      const { hub } = await artifacts.loadModelSource();
+      if (hub) return { kind: 'hub', id: hub };
       const directory = new URL(base, document.baseURI);
       // Transformers.js only probes local tokenizer metadata for relative URL paths.
       return { kind: 'local', path: new URL('model', directory).pathname };
@@ -69,7 +71,11 @@ export class EmbedderService {
         }
       };
       worker.onerror = () => { this.status.set('error'); reject(new Error('Model worker failed')); };
-      worker.postMessage({ type: 'load', source });
+      worker.postMessage({
+        type: 'load',
+        source,
+        runtimeBase: new URL('assets/ort/', document.baseURI).href,
+      });
     });
   }
 

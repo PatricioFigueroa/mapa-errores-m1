@@ -20,6 +20,13 @@ export class MathTextComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   constructor() {
+    if (!document.head.querySelector('link[data-katex]')) {
+      const stylesheet = document.createElement('link');
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = new URL('katex.css', document.baseURI).href;
+      stylesheet.setAttribute('data-katex', '');
+      document.head.append(stylesheet);
+    }
     effect(() => this.render(this.text()));
   }
 

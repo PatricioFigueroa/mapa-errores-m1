@@ -1,12 +1,23 @@
 import { env, pipeline } from '@huggingface/transformers';
-import { ModelSource } from './embedder.service';
+import type { ModelSource } from './embedder.service';
 
 let extractor: Awaited<ReturnType<typeof pipeline<'feature-extraction'>>> | undefined;
 
-self.onmessage = async ({ data }: MessageEvent<{ type: 'load'; source: ModelSource } | { type: 'embed'; id: number; texts: string[] }>) => {
+self.onmessage = async ({ data }: MessageEvent<
+  { type: 'load'; source: ModelSource; runtimeBase: string } | { type: 'embed'; id: number; texts: string[] }
+>) => {
   try {
     if (data.type === 'load') {
       const source = data.source;
+      // Angular caches the same-origin runtime and local weights. Transformers.js caches Hub weights.
+      env.useBrowserCache = source.kind === 'hub';
+      env.useWasmCache = false;
+      if (env.backends.onnx.wasm) {
+        env.backends.onnx.wasm.wasmPaths = {
+          mjs: `${data.runtimeBase}ort-wasm-simd-threaded.mjs`,
+          wasm: `${data.runtimeBase}ort-wasm-simd-threaded.wasm`,
+        };
+      }
       let modelId = source.kind === 'hub' ? source.id : '';
       if (source.kind === 'local') {
         env.allowRemoteModels = false;

@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/manifest.webmanifest",
+          "/icons/**",
+          "/*.css$",
+          "/*.js$",
+          "/media/*.woff2$"
+        ]
+      }
+    },
+    {
+      "name": "artifacts",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": [
+          "/assets/artifacts/manifest.json",
+          "/assets/artifacts/catalog.json",
+          "/assets/artifacts/catalog.f32",
+          "/assets/artifacts/bank.json",
+          "/assets/artifacts/model-source.json"
+        ]
+      }
+    },
+    {
+      "name": "model",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": [
+          "/assets/ort/**",
+          "/assets/artifacts/model/**",
+          "!/assets/artifacts/model/**/*.onnx"
+        ],
+        "urls": ["assets/artifacts/model/**/*.onnx$"]
+      }
+    }
+  ]
+}

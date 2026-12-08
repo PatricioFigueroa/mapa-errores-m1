@@ -1,6 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { IonButton, IonCard, IonContent, IonHeader, IonTitle, IonToolbar } from '@ionic/angular';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonCard } from '@ionic/angular/ion-card';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { ArtifactsService } from '../core/artifacts.service';
 import { Bank, Catalog, OptionLetter, Question } from '../core/contracts';
 import { Answer, ErrorEvidence, buildErrorMap, pickPractice, summarize } from '../core/error-map';

@@ -1,9 +1,19 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import {
-  IonBackButton, IonButton, IonButtons, IonCard, IonContent, IonHeader, IonInput, IonItem,
-  IonList, IonRadio, IonRadioGroup, IonTextarea, IonTitle, IonToolbar,
-} from '@ionic/angular';
+import { IonBackButton } from '@ionic/angular/ion-back-button';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonCard } from '@ionic/angular/ion-card';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonInput } from '@ionic/angular/ion-input';
+import { IonItem } from '@ionic/angular/ion-item';
+import { IonList } from '@ionic/angular/ion-list';
+import { IonRadio } from '@ionic/angular/ion-radio';
+import { IonRadioGroup } from '@ionic/angular/ion-radio-group';
+import { IonTextarea } from '@ionic/angular/ion-textarea';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { ArtifactsService, FIXTURE_MODEL_ID } from '../core/artifacts.service';
 import { ApiService } from '../core/api.service';
 import { Bank, Catalog, CatalogItem, Manifest, OptionLetter, Question, Tag } from '../core/contracts';
@@ -56,8 +66,14 @@ export class DiagnosticarPage {
   }
 
   async loadModel(): Promise<void> {
-    try { await this.embedder.load(); }
-    catch { this.validationError.set('No se pudo cargar el modelo.'); }
+    try {
+      const manifest = await this.artifacts.loadManifest();
+      await Promise.all([
+        this.artifacts.loadCatalog(),
+        manifest.model_id === FIXTURE_MODEL_ID ? undefined : this.artifacts.loadEmbeddings(),
+      ]);
+      await this.embedder.load();
+    } catch { this.validationError.set('No se pudo cargar el modelo.'); }
   }
 
   async structure(): Promise<void> {

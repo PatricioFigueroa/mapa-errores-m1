@@ -1,4 +1,5 @@
 import { Injectable, InjectionToken, inject } from '@angular/core';
+import { SwUpdate } from '@angular/service-worker';
 import { Bank, Catalog, Manifest } from './contracts';
 
 export const FIXTURE_MODEL_ID = 'fixture-random-vectors';
@@ -19,6 +20,8 @@ export class ArtifactError extends Error {
 @Injectable({ providedIn: 'root' })
 export class ArtifactsService {
   private readonly base = inject(ARTIFACTS_BASE_URL);
+  private readonly updates = inject(SwUpdate, { optional: true });
+  private firstControl?: Promise<void>;
   // Cache the promises so concurrent calls share one request; failures are evicted.
   private readonly cache = new Map<string, Promise<unknown>>();
 
@@ -40,6 +43,10 @@ export class ArtifactsService {
 
   loadManifest(): Promise<Manifest> {
     return this.cached('manifest.json', () => this.getJson('manifest.json') as Promise<Manifest>);
+  }
+
+  loadModelSource(): Promise<{ hub?: string }> {
+    return this.cached('model-source.json', () => this.getJson('model-source.json') as Promise<{ hub?: string }>);
   }
 
   loadEmbeddings(): Promise<Float32Array> {
@@ -66,6 +73,21 @@ export class ArtifactsService {
   }
 
   private async get(name: string): Promise<Response> {
+    // On the first visit, let the worker claim the page before requesting lazy assets.
+    // If registration fails, fall back to the network so the app still starts.
+    const serviceWorker = this.updates?.isEnabled ? navigator.serviceWorker : undefined;
+    if (serviceWorker && !serviceWorker.controller) {
+      this.firstControl ??= new Promise<void>((resolve) => {
+        const ready = () => {
+          clearTimeout(timeout);
+          serviceWorker.removeEventListener('controllerchange', ready);
+          resolve();
+        };
+        const timeout = setTimeout(ready, 3000);
+        serviceWorker.addEventListener('controllerchange', ready);
+      });
+      await this.firstControl;
+    }
     const response = await fetch(this.base + name);
     if (!response.ok) {
       throw new ArtifactError(`${name}: HTTP ${response.status}`);
