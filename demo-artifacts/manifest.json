@@ -1,0 +1,10 @@
+{
+  "model_id": "all-seed0",
+  "variant": "eedi",
+  "dim": 384,
+  "n_catalog": 74,
+  "catalog_sha256": "a7e668d78fa122df8b21f1e8a6019f158e6fa0d77ad4831bf9a3e2d7a436ab5d",
+  "threshold": 0.32,
+  "metrics": {},
+  "created": "2026-12-09"
+}

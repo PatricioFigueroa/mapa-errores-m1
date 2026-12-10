@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "F-01",
+      "topic": "fracciones",
+      "skill": "Resolver problemas",
+      "difficulty": "baja",
+      "stem": "¿Cuánto es $\\frac{1}{2}+\\frac{1}{3}$?",
+      "options": {
+        "A": "$\\frac{2}{5}$",
+        "B": "$\\frac{5}{6}$",
+        "C": "$\\frac{1}{6}$",
+        "D": "$\\frac{2}{6}$"
+      },
+      "answer": "B",
+      "solution": "Con denominador común 6: $\\frac{3}{6}+\\frac{2}{6}=\\frac{5}{6}$.",
+      "tags": {
+        "A": [
+          {
+            "error": "E018",
+            "score": 0.2890617847442627,
+            "source": "model"
+          },
+          {
+            "error": "E011",
+            "score": 0.2826229929924011,
+            "source": "model"
+          },
+          {
+            "error": "E038",
+            "score": 0.27387648820877075,
+            "source": "model"
+          }
+        ],
+        "C": [
+          {
+            "error": "E018",
+            "score": 0.3007848858833313,
+            "source": "model"
+          },
+          {
+            "error": "E042",
+            "score": 0.28018829226493835,
+            "source": "model"
+          },
+          {
+            "error": "E038",
+            "score": 0.28002744913101196,
+            "source": "model"
+          }
+        ],
+        "D": [
+          {
+            "error": "E018",
+            "score": 0.2962750494480133,
+            "source": "model"
+          },
+          {
+            "error": "E011",
+            "score": 0.28233087062835693,
+            "source": "model"
+          },
+          {
+            "error": "E042",
+            "score": 0.2794068157672882,
+            "source": "model"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F-02",
+      "topic": "potencias",
+      "skill": "Resolver problemas",
+      "difficulty": "baja",
+      "stem": "¿Cuál es el valor de $3^2$?",
+      "options": {
+        "A": "$6$",
+        "B": "$9$",
+        "C": "$5$",
+        "D": "$8$"
+      },
+      "answer": "B",
+      "solution": "$3^2=3\\cdot 3=9$.",
+      "tags": {
+        "A": [
+          {
+            "error": "E040",
+            "score": 0.3007347881793976,
+            "source": "model"
+          },
+          {
+            "error": "E067",
+            "score": 0.2866966724395752,
+            "source": "model"
+          },
+          {
+            "error": "E006",
+            "score": 0.2573726773262024,
+            "source": "model"
+          }
+        ],
+        "C": [
+          {
+            "error": "E040",
+            "score": 0.28909337520599365,
+            "source": "model"
+          },
+          {
+            "error": "E067",
+            "score": 0.2753068804740906,
+            "source": "model"
+          },
+          {
+            "error": "E006",
+            "score": 0.2615797519683838,
+            "source": "model"
+          }
+        ],
+        "D": [
+          {
+            "error": "E040",
+            "score": 0.3048596978187561,
+            "source": "model"
+          },
+          {
+            "error": "E067",
+            "score": 0.2838937044143677,
+            "source": "model"
+          },
+          {
+            "error": "E006",
+            "score": 0.2640818953514099,
+            "source": "model"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F-03",
+      "topic": "ecuaciones",
+      "skill": "Resolver problemas",
+      "difficulty": "baja",
+      "stem": "Resuelve la ecuación $x+5=12$.",
+      "options": {
+        "A": "$x=17$",
+        "B": "$x=7$",
+        "C": "$x=60$",
+        "D": "$x=\\frac{12}{5}$"
+      },
+      "answer": "B",
+      "solution": "Restando 5 a ambos lados: $x=12-5=7$.",
+      "tags": {
+        "A": [
+          {
+            "error": "E068",
+            "score": 0.45968982577323914,
+            "source": "model"
+          },
+          {
+            "error": "E044",
+            "score": 0.443814754486084,
+            "source": "model"
+          },
+          {
+            "error": "E040",
+            "score": 0.41256362199783325,
+            "source": "model"
+          }
+        ],
+        "C": [
+          {
+            "error": "E068",
+            "score": 0.4646068513393402,
+            "source": "model"
+          },
+          {
+            "error": "E044",
+            "score": 0.4458920955657959,
+            "source": "model"
+          },
+          {
+            "error": "E040",
+            "score": 0.43587929010391235,
+            "source": "model"
+          }
+        ],
+        "D": [
+          {
+            "error": "E044",
+            "score": 0.43437033891677856,
+            "source": "model"
+          },
+          {
+            "error": "E068",
+            "score": 0.40995195508003235,
+            "source": "model"
+          },
+          {
+            "error": "E040",
+            "score": 0.3944319486618042,
+            "source": "model"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F-04",
+      "topic": "algebra",
+      "skill": "Representar",
+      "difficulty": "media",
+      "stem": "¿Qué expresión es equivalente a $3(x+4)$?",
+      "options": {
+        "A": "$3x+4$",
+        "B": "$3x+12$",
+        "C": "$3x+7$",
+        "D": "$x+12$"
+      },
+      "answer": "B",
+      "solution": "Se distribuye el 3 a ambos términos: $3\\cdot x+3\\cdot 4=3x+12$.",
+      "tags": {
+        "A": [
+          {
+            "error": "E016",
+            "score": 0.4732958674430847,
+            "source": "model"
+          },
+          {
+            "error": "E005",
+            "score": 0.4306809604167938,
+            "source": "model"
+          },
+          {
+            "error": "E042",
+            "score": 0.42443931102752686,
+            "source": "model"
+          }
+        ],
+        "C": [
+          {
+            "error": "E016",
+            "score": 0.47111111879348755,
+            "source": "model"
+          },
+          {
+            "error": "E042",
+            "score": 0.4289589524269104,
+            "source": "model"
+          },
+          {
+            "error": "E005",
+            "score": 0.4280341863632202,
+            "source": "model"
+          }
+        ],
+        "D": [
+          {
+            "error": "E016",
+            "score": 0.4650903642177582,
+            "source": "model"
+          },
+          {
+            "error": "E005",
+            "score": 0.4388554096221924,
+            "source": "model"
+          },
+          {
+            "error": "E042",
+            "score": 0.42525503039360046,
+            "source": "model"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F-05",
+      "topic": "fracciones",
+      "skill": "Resolver problemas",
+      "difficulty": "media",
+      "stem": "¿Cuánto es $\\frac{2}{3}+\\frac{1}{4}$?",
+      "options": {
+        "A": "$\\frac{3}{7}$",
+        "B": "$\\frac{11}{12}$",
+        "C": "$\\frac{2}{12}$",
+        "D": "$\\frac{3}{12}$"
+      },
+      "answer": "B",
+      "solution": "Con denominador común 12: $\\frac{8}{12}+\\frac{3}{12}=\\frac{11}{12}$.",
+      "tags": {
+        "A": [
+          {
+            "error": "E018",
+            "score": 0.2960067689418793,
+            "source": "model"
+          },
+          {
+            "error": "E038",
+            "score": 0.2810441851615906,
+            "source": "model"
+          },
+          {
+            "error": "E016",
+            "score": 0.27641743421554565,
+            "source": "model"
+          }
+        ],
+        "C": [
+          {
+            "error": "E018",
+            "score": 0.2853254973888397,
+            "source": "model"
+          },
+          {
+            "error": "E016",
+            "score": 0.27098050713539124,
+            "source": "model"
+          },
+          {
+            "error": "E031",
+            "score": 0.27033209800720215,
+            "source": "model"
+          }
+        ],
+        "D": [
+          {
+            "error": "E018",
+            "score": 0.2920483350753784,
+            "source": "model"
+          },
+          {
+            "error": "E016",
+            "score": 0.27589690685272217,
+            "source": "model"
+          },
+          {
+            "error": "E031",
+            "score": 0.27264437079429626,
+            "source": "model"
+          }
+        ]
+      }
+    }
+  ]
+}

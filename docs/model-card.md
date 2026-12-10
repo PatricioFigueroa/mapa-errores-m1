@@ -30,4 +30,4 @@ The [Spanish pilot](results/bench-piloto.md#español-con-descripciones-etiquetas
 ## Open release decisions
 
 - **D1** covers authorship and publication permission for the guide questions. The demo uses the public contract fixture questions while D1 is open.
-- **D2** covers which weights may be served publicly. The plan defaults to the `libre` variant. A public Eedi-tuned variant requires the author's decision, consultation with the organisers and non-commercial distribution with attribution. [Design decisions](diseno.md#9-decisiones-abiertas-del-autor).
+- **D2** covers which weights may be served publicly. The author chose the Eedi-tuned `eedi` variant for the public demo, distributed under CC BY-NC 4.0 with the attribution above, without advertising or commercial use. [Design decisions](diseno.md#9-decisiones-abiertas-del-autor).
