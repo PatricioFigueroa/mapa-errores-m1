@@ -39,11 +39,30 @@ import { MathTextComponent } from '../shared/math-text.component';
           <ion-card class="panel">
             <h2>Pregunta de ejemplo</h2>
             <p><app-math-text [text]="q.stem" /></p>
+            <p class="hint">Elige una alternativa para ver qué error podría haber detrás.</p>
             <ul class="example-options">
               @for (letter of letters; track letter) {
-                <li><span class="letter-badge">{{ letter }}</span> <app-math-text [text]="q.options[letter]" /></li>
+                <li>
+                  <button type="button" class="option" [class.chosen]="chosen() === letter"
+                          [attr.aria-pressed]="chosen() === letter" (click)="choose(letter)">
+                    <span class="letter-badge">{{ letter }}</span> <app-math-text [text]="q.options[letter]" />
+                  </button>
+                </li>
               }
             </ul>
+            @if (chosen(); as c) {
+              <div class="feedback" role="status">
+                @if (c === q.answer) {
+                  <p><strong>Correcto.</strong></p>
+                } @else {
+                  <p><strong>Incorrecto.</strong>
+                    @if (errorName(); as name) { Posible error: {{ name }}. } @else { Ningún error del catálogo explica bien esta alternativa. }
+                  </p>
+                }
+                @if (q.solution) { <p><app-math-text [text]="q.solution" /></p> }
+                <p><a routerLink="/practicar">Practica más preguntas como esta</a></p>
+              </div>
+            }
           </ion-card>
         }
         <p><a routerLink="/acerca">Acerca de</a></p>
@@ -57,14 +76,35 @@ import { MathTextComponent } from '../shared/math-text.component';
     .example-options { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
     .example-options li { display: flex; align-items: baseline; gap: .65rem; min-inline-size: 0; }
     .example-options app-math-text { min-inline-size: 0; overflow: auto hidden; }
+    .hint { margin-block: 0 .75rem; color: var(--ion-color-medium-shade); }
+    .option { display: flex; align-items: baseline; gap: .65rem; inline-size: 100%; padding: .4rem .5rem;
+      border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+    .option:hover, .option:focus-visible { border-color: var(--ion-color-primary); }
+    .option.chosen { border-color: var(--ion-color-primary); background: var(--ion-color-primary-tint); }
+    .feedback { margin-block-start: 1rem; padding: .75rem 1rem; border-radius: 8px; background: var(--ion-color-light); }
+    .feedback p { margin: .25rem 0; }
   `,
 })
 export class HomePage {
   protected readonly letters: OptionLetter[] = ['A', 'B', 'C', 'D'];
   protected readonly question = signal<Question | undefined>(undefined);
+  protected readonly chosen = signal<OptionLetter | undefined>(undefined);
+  protected readonly errorName = signal<string | undefined>(undefined);
+  private readonly artifacts = inject(ArtifactsService);
+
+  protected async choose(letter: OptionLetter): Promise<void> {
+    this.chosen.set(letter);
+    this.errorName.set(undefined);
+    const top = [...(this.question()?.tags[letter] ?? [])].sort((a, b) => b.score - a.score)[0];
+    if (!top) return;
+    const catalog = await this.artifacts.loadCatalog().catch(() => undefined);
+    if (this.chosen() === letter) {
+      this.errorName.set(catalog?.items.find((item) => item.id === top.error)?.name);
+    }
+  }
 
   constructor() {
-    inject(ArtifactsService)
+    this.artifacts
       .loadBank()
       .then((bank) => this.question.set(bank.questions.find((q) => q.id === 'F-01')))
       .catch(() => this.question.set(undefined));
