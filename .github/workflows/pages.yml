@@ -1,9 +1,10 @@
-# Inactive template. Rename to pages.yml after the author approves the public demo.
-# See docs/planes/2026-12-08-w4-i1.md for the four approved artifacts and Hub setup.
 name: Deploy public demo
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [demo-artifacts/**, web/**, .github/workflows/pages.yml]
 
 permissions:
   contents: read
@@ -22,6 +23,8 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          lfs: true
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -36,10 +39,8 @@ jobs:
         working-directory: web
         env:
           ARTIFACTS_DIR: ../demo-artifacts
-          MODEL_SOURCE: ${{ vars.MODEL_SOURCE }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
-          test -n "$MODEL_SOURCE"
           npm ci
           npm run build -- --base-href "${BASE_PATH%/}/"
           cp dist/web/browser/index.html dist/web/browser/404.html
