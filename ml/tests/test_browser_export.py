@@ -100,6 +100,13 @@ def test_model_tags_are_sorted_stable_bounded_and_limited_to_three():
     ]
 
 
+
+def test_model_tags_drop_scores_below_the_threshold():
+    assert model_tags(["E001", "E002", "E003"], np.array([0.29, 0.5, 0.31]), threshold=0.32) == [
+        {"error": "E002", "score": 0.5, "source": "model"},
+    ]
+    assert model_tags(["E001"], np.array([0.1]), threshold=0.32) == []
+
 def test_gold_tags_keep_primary_and_secondary_and_allow_abstention():
     tags = gold_tags(
         [

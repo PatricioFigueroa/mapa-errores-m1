@@ -16,57 +16,9 @@
       "answer": "B",
       "solution": "Con denominador común 6: $\\frac{3}{6}+\\frac{2}{6}=\\frac{5}{6}$.",
       "tags": {
-        "A": [
-          {
-            "error": "E018",
-            "score": 0.2890617847442627,
-            "source": "model"
-          },
-          {
-            "error": "E011",
-            "score": 0.2826229929924011,
-            "source": "model"
-          },
-          {
-            "error": "E038",
-            "score": 0.27387648820877075,
-            "source": "model"
-          }
-        ],
-        "C": [
-          {
-            "error": "E018",
-            "score": 0.3007848858833313,
-            "source": "model"
-          },
-          {
-            "error": "E042",
-            "score": 0.28018829226493835,
-            "source": "model"
-          },
-          {
-            "error": "E038",
-            "score": 0.28002744913101196,
-            "source": "model"
-          }
-        ],
-        "D": [
-          {
-            "error": "E018",
-            "score": 0.2962750494480133,
-            "source": "model"
-          },
-          {
-            "error": "E011",
-            "score": 0.28233087062835693,
-            "source": "model"
-          },
-          {
-            "error": "E042",
-            "score": 0.2794068157672882,
-            "source": "model"
-          }
-        ]
+        "A": [],
+        "C": [],
+        "D": []
       }
     },
     {
@@ -84,57 +36,9 @@
       "answer": "B",
       "solution": "$3^2=3\\cdot 3=9$.",
       "tags": {
-        "A": [
-          {
-            "error": "E040",
-            "score": 0.3007347881793976,
-            "source": "model"
-          },
-          {
-            "error": "E067",
-            "score": 0.2866966724395752,
-            "source": "model"
-          },
-          {
-            "error": "E006",
-            "score": 0.2573726773262024,
-            "source": "model"
-          }
-        ],
-        "C": [
-          {
-            "error": "E040",
-            "score": 0.28909337520599365,
-            "source": "model"
-          },
-          {
-            "error": "E067",
-            "score": 0.2753068804740906,
-            "source": "model"
-          },
-          {
-            "error": "E006",
-            "score": 0.2615797519683838,
-            "source": "model"
-          }
-        ],
-        "D": [
-          {
-            "error": "E040",
-            "score": 0.3048596978187561,
-            "source": "model"
-          },
-          {
-            "error": "E067",
-            "score": 0.2838937044143677,
-            "source": "model"
-          },
-          {
-            "error": "E006",
-            "score": 0.2640818953514099,
-            "source": "model"
-          }
-        ]
+        "A": [],
+        "C": [],
+        "D": []
       }
     },
     {
@@ -288,57 +192,9 @@
       "answer": "B",
       "solution": "Con denominador común 12: $\\frac{8}{12}+\\frac{3}{12}=\\frac{11}{12}$.",
       "tags": {
-        "A": [
-          {
-            "error": "E018",
-            "score": 0.2960067689418793,
-            "source": "model"
-          },
-          {
-            "error": "E038",
-            "score": 0.2810441851615906,
-            "source": "model"
-          },
-          {
-            "error": "E016",
-            "score": 0.27641743421554565,
-            "source": "model"
-          }
-        ],
-        "C": [
-          {
-            "error": "E018",
-            "score": 0.2853254973888397,
-            "source": "model"
-          },
-          {
-            "error": "E016",
-            "score": 0.27098050713539124,
-            "source": "model"
-          },
-          {
-            "error": "E031",
-            "score": 0.27033209800720215,
-            "source": "model"
-          }
-        ],
-        "D": [
-          {
-            "error": "E018",
-            "score": 0.2920483350753784,
-            "source": "model"
-          },
-          {
-            "error": "E016",
-            "score": 0.27589690685272217,
-            "source": "model"
-          },
-          {
-            "error": "E031",
-            "score": 0.27264437079429626,
-            "source": "model"
-          }
-        ]
+        "A": [],
+        "C": [],
+        "D": []
       }
     }
   ]

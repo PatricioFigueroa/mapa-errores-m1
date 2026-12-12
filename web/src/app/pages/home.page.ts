@@ -56,7 +56,7 @@ import { MathTextComponent } from '../shared/math-text.component';
                   <p><strong>Correcto.</strong></p>
                 } @else {
                   <p><strong>Incorrecto.</strong>
-                    @if (errorName(); as name) { Posible error: {{ name }}. } @else { Ningún error del catálogo explica bien esta alternativa. }
+                    @if (errorName(); as name) { Posible error (hipótesis del modelo): {{ name }}. } @else { Ningún error del catálogo explica bien esta alternativa. }
                   </p>
                 }
                 @if (q.solution) { <p><app-math-text [text]="q.solution" /></p> }
@@ -80,7 +80,7 @@ import { MathTextComponent } from '../shared/math-text.component';
     .option { display: flex; align-items: baseline; gap: .65rem; inline-size: 100%; padding: .4rem .5rem;
       border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
     .option:hover, .option:focus-visible { border-color: var(--ion-color-primary); }
-    .option.chosen { border-color: var(--ion-color-primary); background: var(--ion-color-primary-tint); }
+    .option.chosen { border-color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), .12); }
     .feedback { margin-block-start: 1rem; padding: .75rem 1rem; border-radius: 8px; background: var(--ion-color-light); }
     .feedback p { margin: .25rem 0; }
   `,

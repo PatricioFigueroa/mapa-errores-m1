@@ -103,10 +103,12 @@ def _top_indices(scores: np.ndarray, k: int) -> np.ndarray:
     return np.argsort(-scores, axis=-1, kind="stable")[..., :k]
 
 
-def model_tags(ids: list[str], scores: np.ndarray) -> list[dict]:
+def model_tags(ids: list[str], scores: np.ndarray, threshold: float = -1.0) -> list[dict]:
+    # Below the abstention threshold the model has no usable hypothesis, so the option stays untagged.
     return [
         {"error": ids[position], "score": float(np.clip(scores[position], -1, 1)), "source": "model"}
         for position in _top_indices(scores, 3)
+        if scores[position] >= threshold
     ]
 
 
@@ -252,7 +254,7 @@ def export_artifacts(
         if labels_path is None:
             vectors = np.frombuffer(raw_vectors, dtype="<f4").reshape(len(ids), DIM)
             scores = encoder.encode(list(queries.values())) @ vectors.T
-            tags = {key: model_tags(ids, row) for key, row in zip(queries, scores, strict=True)}
+            tags = {key: model_tags(ids, row, threshold) for key, row in zip(queries, scores, strict=True)}
         del encoder
 
         for question in bank["questions"]:
