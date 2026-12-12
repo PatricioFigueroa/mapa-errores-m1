@@ -38,7 +38,7 @@ The full design (in Spanish) is in [`docs/diseno.md`](docs/diseno.md); the work 
 | Spanish misconception catalogue | 74-entry draft under review |
 | Spanish question bank | 138 usable questions from the author’s guides, split into 42 development and 96 reserved questions. Teacher-reviewed evaluation is pending. |
 | Reranker benchmark | In the [held-out Eedi comparison](docs/results/eedi-e2e.md), the fine-tuned retriever scored 9.3% top-1 and the single-call selector scored 23.2% (+13.9 percentage points). See the [pre-registration](docs/results/preregistro-eedi-e2e.md) and [conditional pilot](docs/results/bench-piloto.md). Evaluation against Spanish teacher labels is pending. |
-| In-browser model export, PWA, deployment | Export integrated. PWA implemented. Public demo pending the release decisions and hosting setup. |
+| In-browser model export, PWA, deployment | Export integrated. PWA implemented. Public demo on GitHub Pages. |
 
 Result on the Eedi data, cross-validated over 5 folds (839 to 894 held-out pairs each, 2,587 candidate misconceptions): fine-tuning raises MAP@25 from 0.061 ± 0.008 (zero-shot) to 0.208 ± 0.008, and from 0.090 to 0.192 on misconceptions never seen in training; BM25 scores 0.062, level with zero-shot e5. The [retrieval table](docs/results/README.md) can be rebuilt from the committed JSONs with `python ml/scripts/report.py --results docs/results`.
 
@@ -62,11 +62,13 @@ Training needs the Eedi competition data, which cannot be redistributed: `ml/scr
 
 ## Demo
 
+Live demo: <https://patriciofigueroa.github.io/mapa-errores-m1/>. It runs entirely in the browser, uses five invented questions and the draft Spanish catalogue, and is for non-commercial use (the model is CC BY-NC 4.0).
+
 Build the demo locally with the invented fixture questions and the draft Spanish catalogue. The production build supports offline use after the relevant files have been cached. See the [local build and offline test commands](docs/planes/2026-12-08-w4-i1.md) and the [model card](docs/model-card.md).
 
 ## Data and licences
 
 - Code: MIT (see [`LICENSE`](LICENSE)).
-- The Eedi competition data and any weights trained on it are CC BY-NC 4.0 and are never committed here. If a trained model is published (for example as ONNX for the browser demo), it keeps that non-commercial licence, not MIT. The CSV files under `ml/tests/fixtures/eedi/` are a handful of invented rows that only mimic the file layout, so tests can run without the real data.
+- The Eedi competition data and any weights trained on it are CC BY-NC 4.0. The data are never committed here. The only weights in the repository are the quantized ONNX demo model in `demo-artifacts/model/` (Git LFS), which keeps that non-commercial licence, not MIT. The CSV files under `ml/tests/fixtures/eedi/` are a handful of invented rows that only mimic the file layout, so tests can run without the real data.
 - Official PAES test items (DEMRE) are not used: their terms forbid using them to train or improve AI models without written permission.
 - The Spanish questions come from the author's own study guides.

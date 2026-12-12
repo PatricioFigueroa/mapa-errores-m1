@@ -1,3 +1,4 @@
+# The demo weights come from Git LFS (demo-artifacts/model/onnx), so checkout fetches LFS objects.
 name: Deploy public demo
 
 on:
