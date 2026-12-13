@@ -46,10 +46,10 @@ Tres pistas avanzan en paralelo desde el primer día: **ML** (P1, P2, P4, P5), *
 | ID | Tarea | Bloquea |
 |---|---|---|
 | H1 | Cuenta de Kaggle, aceptar las reglas de la competencia Eedi, token en `~/.kaggle/kaggle.json` | P1 |
-| H2 | Redactar el catálogo en español (60 a 100 errores) y la pauta de etiquetado, sobre 20 preguntas de desarrollo | P4 |
-| H3 | Etiquetar las 85 preguntas de prueba; repetir a ciegas el 20 % dos semanas después; conseguir segundo docente para 30 distractores | P4 |
-| H4 | Escribir la actividad de refuerzo de cada error del catálogo | I1 |
-| H5 | Resolver D1 a D6 de `diseno.md` | P3, I1 |
+| H2 | Hecho como borrador: un modelo de lenguaje redactó el catálogo de 74 errores y la pauta; sin autoría humana ni revisión docente | P4 |
+| H3 | Fuera del alcance: no hay etiquetado docente ni segundo docente (D5); se usan etiquetas plata de modelos | P4 |
+| H4 | Hecho como borrador: las actividades de refuerzo las redactó un modelo; sin revisión docente | I1 |
+| H5 | Resuelto: D1 a D6 cerradas en `diseno.md` | P3, I1 |
 | H6 | Fuera del alcance: la demo vive en GitHub Pages y no se integra con matematicas.cl | — |
 
 Un modelo puede proponer borradores para H2 y H4. No puede cerrarlos ni inventar etiquetas para H3: esas etiquetas son el dato con que se mide el proyecto.
@@ -80,6 +80,6 @@ Un modelo puede proponer borradores para H2 y H4. No puede cerrarlos ni inventar
 | W1 | hecho | main | Sonnet | visto en navegador |
 | W2 | fusionado; CI en verde | main | Codex gpt-6-luna | lint, tests y build pasan en CI; falta el recorrido completo en navegador |
 | W3 | fusionado; CI en verde | main | Codex gpt-6-sol | lint, tests y build pasan en CI; modelo real en navegador sin probar |
-| W4 | implementado | main | Codex | PWA de producción, bundle inicial de 482,74 kB y prueba sin conexión en Chrome con pesos locales y con Hub simulado. Pendientes instalación, accesibilidad y mediciones en notebook y teléfono. |
+| W4 | hecho | main | Codex + Claude | PWA de producción con bundle inicial de 482,74 kB. En el sitio publicado, Chrome con perfil limpio completó práctica y diagnóstico con red y sin red, también con emulación de iPhone 13 (`web/scripts/check-live-mobile-offline.mjs`). Pendiente la prueba en un teléfono físico. |
 | S1 | hecho | main | Codex gpt-6-luna + Fable | 17 casos de prueba. Prueba local con `npm run smoke` y un proveedor configurado, como Ollama. |
-| I1 | demo pública desplegada | main | Codex + Claude | Variante `eedi` (D2 resuelta, CC BY-NC 4.0) en https://patriciofigueroa.github.io/mapa-errores-m1/ con pesos en Git LFS y preguntas inventadas (D1 abierta). Diagnóstico docente verificado en el sitio publicado. Pendientes prueba sin conexión en el sitio publicado y ensayo de reproducción por un tercero. [Instrucciones](planes/2026-12-08-w4-i1.md). |
+| I1 | demo pública desplegada | main | Codex + Claude | Variante `eedi` (CC BY-NC 4.0) en https://patriciofigueroa.github.io/mapa-errores-m1/ con pesos en Git LFS. La práctica se genera con 25 plantillas aleatorias que aplican errores del catálogo; ninguna persona es autora de las preguntas. El CI reproduce todo lo que no necesita datos de Eedi ni datos privados; [guía de reproducción](REPRODUCE.md). La prueba de un tercero en 30 minutos no se ha hecho. |
