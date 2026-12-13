@@ -365,11 +365,11 @@ La web funciona sin servidor. Esta fase solo agrega "ordenar texto pegado" y "ej
 
 1. **Modelo en Hugging Face Hub.** Subir la variante `libre` a un repositorio público de modelos con su ficha (datos, métricas, límites, licencia). Así la web lo carga con `MODEL_SOURCE` `hub` y no hay que servir 118 MB desde un alojamiento propio. La variante afinada con Eedi, si se publica, va con licencia CC BY-NC 4.0 y atribución; ante la duda, consultar a los organizadores.
 2. **Web en GitHub Pages**, desde Actions, con `--base-href /mapa-errores-m1/`. Los artefactos pequeños (`catalog.json`, `catalog.f32`, `bank.json`, `manifest.json`) viajan dentro del sitio.
-3. **matematicas.cl** (tarea H6): acordar con el dueño una entrada en la sección PAES M1 que enlace a la demo. Enlace antes que incrustación: evita depender del alojamiento del sitio y de su publicidad.
+3. **matematicas.cl** (tarea H6): fuera del alcance. La demo vive solo en GitHub Pages.
 4. **README:** enlace a la demo, GIF de la cara estudiante, tabla de resultados con intervalos (inglés y español), límites en una línea.
 5. **Ensayo final:** una persona que no conoce el proyecto sigue el README y reproduce la evaluación en español en 30 minutos. Anotar dónde se trabó y corregir el README.
 
-**Criterio de salida:** demo pública enlazada desde el README y desde matematicas.cl.
+**Criterio de salida:** demo pública enlazada desde el README.
 
 ---
 
@@ -388,7 +388,7 @@ Ideas ya conversadas, en orden de valor. Ninguna está comprometida.
 
 | ID | Decisión | Bloquea |
 |---|---|---|
-| D1 | ¿Las preguntas de las guías son propias y publicables? | Subir `bank.json` (fase 5) |
+| D1 | Resuelta: generadas por Claude a pedido del autor, originales y publicables (ver `diseno.md`) | Subir `bank.json` (fase 5) |
 | D2 | Pesos de la demo pública: `libre` por defecto | Fase 11 |
 | D3 | ¿Pedir autorización escrita a DEMRE? Sin ella no se usa su material | Nada |
 | D4 | Umbral de "útil para un profesor" (referencia: 60 % de acierto con 70 % de cobertura) | Fase 7, paso 5 |

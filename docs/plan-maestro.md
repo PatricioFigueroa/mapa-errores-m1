@@ -50,7 +50,7 @@ Tres pistas avanzan en paralelo desde el primer día: **ML** (P1, P2, P4, P5), *
 | H3 | Etiquetar las 85 preguntas de prueba; repetir a ciegas el 20 % dos semanas después; conseguir segundo docente para 30 distractores | P4 |
 | H4 | Escribir la actividad de refuerzo de cada error del catálogo | I1 |
 | H5 | Resolver D1 a D6 de `diseno.md` | P3, I1 |
-| H6 | Acordar con el dueño de matematicas.cl la subpágina y probar si el hosting sirve los archivos | I1 |
+| H6 | Fuera del alcance: la demo vive en GitHub Pages y no se integra con matematicas.cl | — |
 
 Un modelo puede proponer borradores para H2 y H4. No puede cerrarlos ni inventar etiquetas para H3: esas etiquetas son el dato con que se mide el proyecto.
 

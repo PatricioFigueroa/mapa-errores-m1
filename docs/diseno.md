@@ -15,7 +15,7 @@ Una herramienta web abierta que explica **por qué** se falla una pregunta de al
 
 No es un chatbot ni resuelve ejercicios. No es un agente ni usa base de datos vectorial: el catálogo tiene unas 100 entradas y se compara en memoria.
 
-Fines **[Patricio]**: mostrar de punta a punta un modelo entrenado, su evaluación honesta y su uso real, y publicarse como subpágina de matematicas.cl si es factible; si no, funcionar en local.
+Fines **[Patricio]**: mostrar de punta a punta un modelo entrenado, su evaluación honesta y su uso real, y publicarse como sitio estático (GitHub Pages). La integración con matematicas.cl quedó fuera del alcance.
 
 Diferencia con un generador de pruebas como ThatQuiz: aquel entrega nota y lista de respuestas malas; este entrega la causa probable y qué practicar.
 
@@ -53,7 +53,7 @@ Antiobjetivos:
 |---|---|---|
 | Eedi, competencia Kaggle 2024 "Mining Misconceptions in Mathematics" (inglés) | Datos y pesos entrenados: CC BY-NC 4.0. La regla 7.B prohíbe redistribuir los datos. **[Verificado]** Tamaño aproximado: 1.900 preguntas, 2.600 errores. **[Sin verificar]** | Entrenar y evaluar en inglés, en local. Nunca se sube al repositorio ningún CSV ni texto del catálogo Eedi. |
 | Pruebas PAES de DEMRE | Prohibido su uso "para entrenar, desarrollar o mejorar modelos de inteligencia artificial" sin autorización escrita. **[Verificado]** | **No se usan** para nada sin esa autorización. |
-| Guías PAES M1 del autor | Material propio; autoría y permiso de publicación por confirmar (D1). | Banco inicial de la cara estudiante y conjunto de evaluación en español. |
+| Guías PAES M1 del autor | Generadas por Claude a pedido del autor, originales; publicables (D1 resuelta). | Banco inicial de la cara estudiante y conjunto de evaluación en español. |
 | Otero et al., MaE (220 ejemplos, inglés) | MIT según su repositorio. **[Sin verificar]** | Opcional: entrenamiento sin restricción no comercial. |
 
 Consecuencias **[Propuesta]**:
@@ -74,7 +74,7 @@ ml/ (Python)  ──genera──►  artefactos (archivos estáticos)  ──con
 
 - **`ml/`**: carga de datos, líneas base, entrenamiento, evaluación, exportación. Solo corre en el equipo del autor.
 - **Artefactos**: el único contrato entre `ml/` y `web/`. Archivos estáticos versionados (5.3).
-- **`web/`**: Angular con Ionic y TypeScript, instalable como PWA **[Patricio]**. Compila a archivos estáticos alojables en una subcarpeta de matematicas.cl o en cualquier hosting estático.
+- **`web/`**: Angular con Ionic y TypeScript, instalable como PWA **[Patricio]**. Compila a archivos estáticos alojables en cualquier hosting estático.
 - **`server/`**: Express en TypeScript **[Patricio]**, sin estado ni base de datos, solo para las dos funciones que usan LLM. La web funciona completa sin él.
 
 ### 5.2 Dónde corre la IA
@@ -199,7 +199,7 @@ README, primera pantalla: una frase, GIF de la cara estudiante, enlace a la demo
 
 ## 9. Decisiones abiertas (del autor)
 
-- **D1.** ¿Las 105 preguntas son de autoría propia y se pueden publicar en un repositorio abierto y en la demo? Bloquea el banco y la evaluación en español.
+- **D1. Resuelta (2026-12-12).** Las guías las generó Claude a pedido del autor (sesiones del 2026-09-15, 2026-11-13 y 2026-11-14), con la instrucción explícita de escribir preguntas originales y de usar la prueba oficial PAES M1 solo como referencia de estilo. Ninguna pregunta copia esa prueba: la mayor coincidencia con su texto es de 15 % de secuencias de seis palabras, y son frases genéricas como "cuál de las siguientes expresiones". No hay terceros con derechos sobre ellas, así que el autor puede publicarlas. Publicar las preguntas de prueba expondría el conjunto de evaluación en español; eso se decide aparte.
 - **D2.** Pesos que sirve la demo pública: `libre` (por defecto) o `eedi` en una página sin publicidad y con permiso pedido a los organizadores.
 - **D3.** ¿Pedir autorización escrita a DEMRE?
 - **D4.** Umbral numérico de "útil para un profesor" (propuesta de referencia: 60 % de acierto top-1 con 70 % de cobertura).

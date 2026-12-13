@@ -29,5 +29,5 @@ The [Spanish pilot](results/bench-piloto.md#español-con-descripciones-etiquetas
 
 ## Open release decisions
 
-- **D1** covers authorship and publication permission for the guide questions. The demo uses invented draft questions while D1 is open.
+- **D1** is resolved. Claude generated the guide questions at the author's request, with explicit instructions to write original items and to use an official PAES M1 test only as a style reference. No item copies that test: the largest overlap is 15% of six-word sequences, all generic phrases. The demo still uses invented draft questions so the Spanish test set stays unpublished.
 - **D2** covers which weights may be served publicly. The author chose the Eedi-tuned `eedi` variant for the public demo, distributed under CC BY-NC 4.0 with the attribution above, without advertising or commercial use. [Design decisions](diseno.md#9-decisiones-abiertas-del-autor).
