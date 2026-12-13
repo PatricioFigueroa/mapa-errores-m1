@@ -111,7 +111,7 @@ Codex agrega su propio system prompt, unos 21 mil tokens de entrada por llamada,
 
 Según la revisión cruzada con gpt-6.2-sol y el análisis propio:
 
-1. **Etiquetas en español hechas por el autor**, a ciegas en el conjunto de prueba. Es el eje donde v2 muestra una señal (ver etiquetas plata), y sin esas etiquetas solo mide concordancia con modelos.
+1. **Etiquetas en español hechas por el autor** (histórico; fuera del alcance, ver D5 en diseno.md), a ciegas en el conjunto de prueba. Es el eje donde v2 muestra una señal (ver etiquetas plata), y sin esas etiquetas solo mide concordancia con modelos.
 2. **Cobertura en Eedi:** el buscador afinado recuperó la etiqueta entre los primeros 25 en el 55,5 % de las tareas reservadas, con listas naturales.
 3. **Diseño pareado:** completado en Eedi con 375 preguntas reservadas, un distractor por pregunta, dos repeticiones y contraste primario pre-registrado. Véase [eedi-e2e.md](eedi-e2e.md).
 4. **Ablaciones pendientes de medir:** v2 sin skills, router determinista por tema y orden de candidatos. El harness ya admite `run --shuffle`.

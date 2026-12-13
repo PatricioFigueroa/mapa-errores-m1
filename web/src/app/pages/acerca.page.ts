@@ -30,10 +30,9 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
             Puede equivocarse y no reemplaza el criterio del profesor.
           </p>
           <p>
-            Es una demo técnica. Las preguntas de práctica las genera el programa con números al azar a partir de
-            plantillas: calcula la respuesta correcta y arma cada alternativa incorrecta aplicando un error del catálogo
-            en borrador. Ninguna persona es autora de las preguntas, y ni las plantillas ni el catálogo han sido
-            revisados por profesores. Esa revisión queda fuera del alcance de esta versión.
+            Es una demo técnica. Un modelo de lenguaje redactó los 74 errores del catálogo y sus actividades; ninguna persona
+            los escribió ni un docente los revisó. Las preguntas de práctica se extraen de plantillas aleatorias: el programa
+            calcula la respuesta correcta y los distractores, y asigna etiquetas según los errores aplicados al construirlos.
           </p>
           <p>
             Nada sale del dispositivo: la aplicación no tiene cuentas, no envía tus respuestas a ningún servidor y no usa

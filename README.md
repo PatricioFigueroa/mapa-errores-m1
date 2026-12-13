@@ -4,6 +4,8 @@
 
 **Work in progress.** A tool that explains *why* a multiple-choice math answer is wrong, not just *that* it is wrong.
 
+**Technical demo:** [try the live app](https://patriciofigueroa.github.io/mapa-errores-m1/). It demonstrates the Eedi-tuned model and is for non-commercial use under CC BY-NC 4.0.
+
 A wrong option can suggest how a student approached a question. Picking $\frac{2}{5}$ for $\frac{1}{2}+\frac{1}{3}$ could mean the student added numerators and denominators separately. This project trains a small retrieval model to map each wrong option to the misconception most likely behind it, and builds two faces on top of it, in Spanish, for the Chilean university admission test (PAES M1):
 
 - **Student:** answer a short quiz and get an *error map*, the misconceptions that best explain your wrong answers across questions, with practice aimed at each one.
@@ -35,12 +37,13 @@ The full design (in Spanish) is in [`docs/diseno.md`](docs/diseno.md); the work 
 | `ml/` metrics, data loader, leakage-safe folds, retrievers, fine-tuning, CLI | Done; trained and evaluated on the Eedi data (see below) |
 | `server/` | Done. 17 test cases. Run `npm run smoke` from `server/` with a configured provider such as Ollama. |
 | `web/` skeleton, student face, teacher face | Implemented. Lint, build, 44 Angular tests and five script tests pass. |
-| Spanish misconception catalogue | 74-entry draft under review |
-| Spanish question bank | 138 usable questions from the author’s guides, split into 42 development and 96 reserved questions. Teacher-reviewed evaluation is pending. |
-| Reranker benchmark | In the [held-out Eedi comparison](docs/results/eedi-e2e.md), the fine-tuned retriever scored 9.3% top-1 and the single-call selector scored 23.2% (+13.9 percentage points). See the [pre-registration](docs/results/preregistro-eedi-e2e.md) and [conditional pilot](docs/results/bench-piloto.md). Evaluation against Spanish teacher labels is pending. |
+| Spanish misconception catalogue | 74-entry AI draft; no human author or teacher review |
+| Spanish question bank | 138 usable questions from Claude-generated study guides, split into 42 development and 96 reserved questions. No teacher validation. |
+| Spanish silver-label evaluation | The Eedi-tuned retriever's first suggestion agreed with the silver-label consensus on 23% of 66 reserved distractors. Accuracy against teacher labels and coverage at the proposed operating point are unmeasured. See the [silver-label evaluation](docs/results/es-plata.md). |
+| Eedi reranker benchmark | In the [held-out Eedi comparison](docs/results/eedi-e2e.md), the fine-tuned retriever scored 9.3% top-1 and a separate single-call selector scored 23.2% (+13.9 percentage points). The selector is experimental and is not part of the browser retriever. See the [pre-registration](docs/results/preregistro-eedi-e2e.md) and [conditional pilot](docs/results/bench-piloto.md). |
 | In-browser model export, PWA, deployment | Export integrated. PWA implemented. Public demo on GitHub Pages. |
 
-Result on the Eedi data, cross-validated over 5 folds (839 to 894 held-out pairs each, 2,587 candidate misconceptions): fine-tuning raises MAP@25 from 0.061 ± 0.008 (zero-shot) to 0.208 ± 0.008, and from 0.090 to 0.192 on misconceptions never seen in training; BM25 scores 0.062, level with zero-shot e5. The [retrieval table](docs/results/README.md) can be rebuilt from the committed JSONs with `python ml/scripts/report.py --results docs/results`.
+Result on the Eedi data, cross-validated over 5 folds (839 to 894 held-out pairs each, 2,587 candidate misconceptions): fine-tuning raises MAP@25 from 0.061 ± 0.008 (zero-shot) to 0.208 ± 0.008, and from 0.090 to 0.192 on misconceptions never seen in training; BM25 scores 0.062, level with zero-shot e5. The [retrieval table](docs/results/README.md) can be rebuilt from the committed JSONs with `python ml/scripts/report.py --results docs/results`. See [REPRODUCE.md](docs/REPRODUCE.md) for reproducible commands and evaluation limits.
 
 ## Run it
 
@@ -62,7 +65,7 @@ Training needs the Eedi competition data, which cannot be redistributed: `ml/scr
 
 ## Demo
 
-Live demo: <https://patriciofigueroa.github.io/mapa-errores-m1/>. It runs entirely in the browser, and is for non-commercial use (the model is CC BY-NC 4.0). Practice questions are generated in the browser from templates in [`web/src/app/core/templates.ts`](web/src/app/core/templates.ts): each draw picks new numbers, computes the correct answer, and builds every wrong option by applying one error from the draft Spanish catalogue, which becomes its tag. No person authors the questions. It is a technical demo: no teacher has reviewed the templates or the catalogue, and that review is out of scope for this version.
+Practice questions are drawn in the browser from randomized templates in [`web/src/app/core/templates.ts`](web/src/app/core/templates.ts). Each draw picks new numbers, computes the correct answer and distractors, and assigns tags from the errors used to construct them. A language model drafted the 74 Spanish catalogue entries and their activities; no human authored or teacher reviewed them. This is a technical demo, and teacher review is out of scope for this version.
 
 Build the demo locally with the invented fixture questions and the draft Spanish catalogue. The production build supports offline use after the relevant files have been cached. See the [local build and offline test commands](docs/planes/2026-12-08-w4-i1.md) and the [model card](docs/model-card.md).
 
@@ -71,4 +74,4 @@ Build the demo locally with the invented fixture questions and the draft Spanish
 - Code: MIT (see [`LICENSE`](LICENSE)).
 - The Eedi competition data and any weights trained on it are CC BY-NC 4.0. The data are never committed here. The only weights in the repository are the quantized ONNX demo model in `demo-artifacts/model/` (Git LFS), which keeps that non-commercial licence, not MIT. The CSV files under `ml/tests/fixtures/eedi/` are a handful of invented rows that only mimic the file layout, so tests can run without the real data.
 - Official PAES test items (DEMRE) are not used: their terms forbid using them to train or improve AI models without written permission.
-- The Spanish questions come from the author's own study guides.
+- The Spanish guides were generated by Claude at the owner's request. The browser practice questions are generated from randomized templates.
