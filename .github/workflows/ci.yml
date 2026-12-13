@@ -13,6 +13,19 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.0
       - run: uv run contracts/validate.py
       - run: uv run contracts/validate.py --only bank contracts/fixtures/bank.json
+      - name: Check published retrieval table
+        shell: bash
+        run: |
+          python ml/scripts/report.py --results docs/results > /tmp/retrieval-table.md
+          python - <<'PY'
+          from pathlib import Path
+
+          generated = Path("/tmp/retrieval-table.md").read_text(encoding="utf-8").strip()
+          published = Path("docs/results/README.md").read_text(encoding="utf-8")
+          start = published.index("| Method | Runs |")
+          end = published.index("\n\n", start)
+          assert generated == published[start:end].strip(), "Published retrieval table is stale"
+          PY
 
   ml:
     runs-on: ubuntu-latest
@@ -28,6 +41,19 @@ jobs:
       - run: uv sync
       - run: uv run ruff check .
       - run: uv run pytest -m "not slow"
+
+  export:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml/export
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: false
+      - run: uv sync --locked
+      - run: uv run --locked pytest
 
   server:
     runs-on: ubuntu-latest
@@ -61,5 +87,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
-      - run: node --test scripts/check-latex.test.mjs
+      - run: node --test scripts/check-latex.test.mjs scripts/copy-fixtures.test.mjs
       - run: npm run build
