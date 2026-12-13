@@ -62,7 +62,7 @@ Training needs the Eedi competition data, which cannot be redistributed: `ml/scr
 
 ## Demo
 
-Live demo: <https://patriciofigueroa.github.io/mapa-errores-m1/>. It runs entirely in the browser, uses 28 invented draft questions (four per topic) whose distractors were built from errors in the draft Spanish catalogue, and is for non-commercial use (the model is CC BY-NC 4.0).
+Live demo: <https://patriciofigueroa.github.io/mapa-errores-m1/>. It runs entirely in the browser, uses 28 invented draft questions (four per topic) whose distractors were built from errors in the draft Spanish catalogue, and is for non-commercial use (the model is CC BY-NC 4.0). It is a technical demo: no teacher has reviewed the questions or their labels, and that review is out of scope for this version.
 
 Build the demo locally with the invented fixture questions and the draft Spanish catalogue. The production build supports offline use after the relevant files have been cached. See the [local build and offline test commands](docs/planes/2026-12-08-w4-i1.md) and the [model card](docs/model-card.md).
 

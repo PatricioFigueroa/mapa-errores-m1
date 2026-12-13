@@ -30,6 +30,11 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
             Puede equivocarse y no reemplaza el criterio del profesor.
           </p>
           <p>
+            Es una demo técnica. Las 28 preguntas son inventadas y sus errores salen de un catálogo en borrador; ni las
+            preguntas ni las etiquetas han sido revisadas por profesores. Esa revisión queda fuera del alcance de esta
+            versión.
+          </p>
+          <p>
             Nada sale del dispositivo: la aplicación no tiene cuentas, no envía tus respuestas a ningún servidor y no usa
             analítica.
           </p>
