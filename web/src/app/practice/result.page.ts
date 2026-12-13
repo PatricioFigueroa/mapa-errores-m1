@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { QuestionBankService } from '../core/question-bank.service';
 import { Router, RouterLink } from '@angular/router';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonCard } from '@ionic/angular/ion-card';
@@ -83,6 +84,7 @@ import { PracticeSessionService } from './practice-session.service';
 export class ResultPage {
   protected readonly session = inject(PracticeSessionService);
   private readonly artifacts = inject(ArtifactsService);
+  private readonly questions = inject(QuestionBankService);
   private readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
   protected readonly bank = signal<Bank | null>(null);
@@ -94,7 +96,7 @@ export class ResultPage {
       void this.router.navigateByUrl('/practicar', { replaceUrl: true });
       return;
     }
-    Promise.all([this.artifacts.loadBank(), this.artifacts.loadCatalog()])
+    Promise.all([this.questions.bank(), this.artifacts.loadCatalog()])
       .then(([bank, catalog]) => { this.bank.set(bank); this.catalog.set(catalog); })
       .catch(() => this.failed.set(true));
   }

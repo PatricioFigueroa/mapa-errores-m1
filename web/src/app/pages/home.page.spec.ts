@@ -3,12 +3,14 @@ import { resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
+import { QuestionBankService } from '../core/question-bank.service';
 import { ArtifactsService } from '../core/artifacts.service';
 import { Bank, Catalog } from '../core/contracts';
 import { HomePage } from './home.page';
 
 const FIXTURES = resolve(process.cwd(), '../contracts/fixtures');
 const bank = JSON.parse(readFileSync(resolve(FIXTURES, 'bank.json'), 'utf8')) as Bank;
+const first = { ...bank, questions: [bank.questions[0]] };
 const catalog = JSON.parse(readFileSync(resolve(FIXTURES, 'catalog.json'), 'utf8')) as Catalog;
 
 describe('HomePage', () => {
@@ -18,6 +20,7 @@ describe('HomePage', () => {
       providers: [
         provideRouter([]),
         provideIonicAngular({}),
+        { provide: QuestionBankService, useValue: { bank: () => first, refresh: () => first } },
         { provide: ArtifactsService, useValue: { loadBank: () => Promise.resolve(bank), loadCatalog: () => Promise.resolve(catalog) } },
       ],
     });

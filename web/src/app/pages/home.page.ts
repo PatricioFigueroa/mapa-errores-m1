@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { QuestionBankService } from '../core/question-bank.service';
 import { RouterLink } from '@angular/router';
 import { IonCard } from '@ionic/angular/ion-card';
 import { IonCardContent } from '@ionic/angular/ion-card-content';
@@ -106,9 +107,7 @@ export class HomePage {
   }
 
   constructor() {
-    this.artifacts
-      .loadBank()
-      .then((bank) => this.question.set(bank.questions[0]))
-      .catch(() => this.question.set(undefined));
+    const { questions } = inject(QuestionBankService).bank();
+    this.question.set(questions[Math.floor(Math.random() * questions.length)]);
   }
 }

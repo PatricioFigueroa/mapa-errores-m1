@@ -2,989 +2,199 @@
   "version": 1,
   "questions": [
     {
-      "id": "D-01",
-      "topic": "Función cuadrática",
+      "id": "F-01",
+      "topic": "fracciones",
       "skill": "Resolver problemas",
       "difficulty": "baja",
-      "stem": "¿Cuál es el valor mínimo de $f(x)=x^2+6x+5$?",
+      "stem": "¿Cuánto es $\\frac{1}{2}+\\frac{1}{3}$?",
       "options": {
-        "A": "$-3$",
-        "B": "$-4$",
-        "C": "$5$",
-        "D": "$32$"
+        "A": "$\\frac{2}{5}$",
+        "B": "$\\frac{5}{6}$",
+        "C": "$\\frac{1}{6}$",
+        "D": "$\\frac{2}{6}$"
       },
       "answer": "B",
-      "solution": "El vértice está en $x=-3$ y $f(-3)=9-18+5=-4$.",
+      "solution": "Con denominador común 6: $\\frac{3}{6}+\\frac{2}{6}=\\frac{5}{6}$.",
       "tags": {
-        "A": [
-          {
-            "error": "E067",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E066",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E065",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
+        "A": [],
+        "C": [],
+        "D": []
       }
     },
     {
-      "id": "D-02",
-      "topic": "Función cuadrática",
+      "id": "F-02",
+      "topic": "potencias",
       "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "Resuelve la ecuación $x^2=36$.",
+      "difficulty": "baja",
+      "stem": "¿Cuál es el valor de $3^2$?",
       "options": {
-        "A": "$x=6$",
-        "B": "$x=18$",
-        "C": "$x=-6$",
-        "D": "$x=6$ o $x=-6$"
+        "A": "$6$",
+        "B": "$9$",
+        "C": "$5$",
+        "D": "$8$"
       },
-      "answer": "D",
-      "solution": "Las soluciones son las dos raíces de 36: $x=\\pm 6$.",
+      "answer": "B",
+      "solution": "$3^2=3\\cdot 3=9$.",
+      "tags": {
+        "A": [],
+        "C": [],
+        "D": []
+      }
+    },
+    {
+      "id": "F-03",
+      "topic": "ecuaciones",
+      "skill": "Resolver problemas",
+      "difficulty": "baja",
+      "stem": "Resuelve la ecuación $x+5=12$.",
+      "options": {
+        "A": "$x=17$",
+        "B": "$x=7$",
+        "C": "$x=60$",
+        "D": "$x=\\frac{12}{5}$"
+      },
+      "answer": "B",
+      "solution": "Restando 5 a ambos lados: $x=12-5=7$.",
       "tags": {
         "A": [
           {
             "error": "E068",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
+            "score": 0.45968982577323914,
+            "source": "model"
+          },
           {
-            "error": "E069",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": []
-      }
-    },
-    {
-      "id": "D-03",
-      "topic": "Función cuadrática",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Sobre la función $f(x)=2x^2-8x+3$, ¿cuál afirmación es correcta?",
-      "options": {
-        "A": "Abre hacia arriba y su vértice es $(2,-5)$",
-        "B": "Abre hacia abajo y su vértice es $(2,-5)$",
-        "C": "Abre hacia arriba y su vértice es $(2,3)$",
-        "D": "Abre hacia arriba y su vértice es $(-2,27)$"
-      },
-      "answer": "A",
-      "solution": "Como $a=2>0$ abre hacia arriba; $x_v=\\frac{8}{4}=2$ y $f(2)=8-16+3=-5$.",
-      "tags": {
-        "B": [
+            "error": "E044",
+            "score": 0.443814754486084,
+            "source": "model"
+          },
           {
-            "error": "E064",
-            "score": 1,
-            "source": "gold"
+            "error": "E040",
+            "score": 0.41256362199783325,
+            "source": "model"
           }
         ],
         "C": [
           {
-            "error": "E066",
-            "score": 1,
-            "source": "gold"
+            "error": "E068",
+            "score": 0.4646068513393402,
+            "source": "model"
+          },
+          {
+            "error": "E044",
+            "score": 0.4458920955657959,
+            "source": "model"
+          },
+          {
+            "error": "E040",
+            "score": 0.43587929010391235,
+            "source": "model"
           }
         ],
         "D": [
           {
-            "error": "E065",
-            "score": 1,
-            "source": "gold"
+            "error": "E044",
+            "score": 0.43437033891677856,
+            "source": "model"
+          },
+          {
+            "error": "E068",
+            "score": 0.40995195508003235,
+            "source": "model"
+          },
+          {
+            "error": "E040",
+            "score": 0.3944319486618042,
+            "source": "model"
           }
         ]
       }
     },
     {
-      "id": "D-04",
-      "topic": "Función cuadrática",
-      "skill": "Resolver problemas",
+      "id": "F-04",
+      "topic": "algebra",
+      "skill": "Representar",
       "difficulty": "media",
-      "stem": "Resuelve $x^2+2x-3=0$ con la fórmula general.",
+      "stem": "¿Qué expresión es equivalente a $3(x+4)$?",
       "options": {
-        "A": "$x=0$ y $x=-4$",
-        "B": "$\\Delta=4+4\\cdot 1\\cdot(-3)=-8$",
-        "C": "$x=1$ y $x=-3$",
-        "D": "$x=-1$ y $x=3$"
+        "A": "$3x+4$",
+        "B": "$3x+12$",
+        "C": "$3x+7$",
+        "D": "$x+12$"
       },
-      "answer": "C",
-      "solution": "$\\Delta=4+12=16$ y $x=\\frac{-2\\pm 4}{2}$, es decir $x=1$ y $x=-3$.",
+      "answer": "B",
+      "solution": "Se distribuye el 3 a ambos términos: $3\\cdot x+3\\cdot 4=3x+12$.",
       "tags": {
         "A": [
           {
-            "error": "E073",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E072",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": []
-      }
-    },
-    {
-      "id": "D-05",
-      "topic": "Potencias y raíces",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Calcula $2^3\\cdot 2^2$.",
-      "options": {
-        "A": "$2^{3\\cdot 2}=2^6=64$",
-        "B": "$24$",
-        "C": "$32$",
-        "D": "$4^5=1024$"
-      },
-      "answer": "C",
-      "solution": "Se suman los exponentes: $2^{3+2}=2^5=32$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E003",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E001",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": []
-      }
-    },
-    {
-      "id": "D-06",
-      "topic": "Potencias y raíces",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "Calcula $2^3\\cdot 3^2$.",
-      "options": {
-        "A": "$72$",
-        "B": "$6^5=7776$",
-        "C": "$36$",
-        "D": "$6^6=46656$"
-      },
-      "answer": "A",
-      "solution": "$2^3=8$, $3^2=9$ y $8\\cdot 9=72$.",
-      "tags": {
-        "B": [
-          {
-            "error": "E008",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E001",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": []
-      }
-    },
-    {
-      "id": "D-07",
-      "topic": "Potencias y raíces",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Calcula $2^{-3}+5^0$.",
-      "options": {
-        "A": "$2^{-3}=-8$",
-        "B": "$5^0=0$",
-        "C": "$-6$",
-        "D": "$\\frac{9}{8}$"
-      },
-      "answer": "D",
-      "solution": "$2^{-3}=\\frac{1}{8}$ y $5^0=1$, luego la suma es $\\frac{9}{8}$.",
-      "tags": {
-        "A": [
+            "error": "E016",
+            "score": 0.4732958674430847,
+            "source": "model"
+          },
           {
             "error": "E005",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E006",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E001",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-08",
-      "topic": "Potencias y raíces",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "Calcula $\\sqrt{9+16}$.",
-      "options": {
-        "A": "$\\sqrt{9+16}=\\sqrt{9}+\\sqrt{16}=7$",
-        "B": "$5$",
-        "C": "$\\frac{25}{2}$",
-        "D": "$12$"
-      },
-      "answer": "B",
-      "solution": "Primero se suma: $\\sqrt{25}=5$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E010",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E009",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": []
-      }
-    },
-    {
-      "id": "D-09",
-      "topic": "Álgebra",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Reduce $3(x+4)-(x-2)$.",
-      "options": {
-        "A": "$2x+14$",
-        "B": "$2x+6$",
-        "C": "$2x+10$",
-        "D": "$16x$"
-      },
-      "answer": "A",
-      "solution": "$3x+12-x+2=2x+14$.",
-      "tags": {
-        "B": [
-          {
-            "error": "E013",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E014",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E015",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-10",
-      "topic": "Álgebra",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "Desarrolla $(x+2)(x-2)$.",
-      "options": {
-        "A": "$x^2-4x+4$",
-        "B": "$x^2+4$",
-        "C": "$x^2-4$",
-        "D": "$x^2-4x-4$"
-      },
-      "answer": "C",
-      "solution": "Suma por su diferencia: $x^2-2^2=x^2-4$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E022",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E021",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": []
-      }
-    },
-    {
-      "id": "D-11",
-      "topic": "Álgebra",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Simplifica $\\frac{6x+3}{3}$.",
-      "options": {
-        "A": "$6x$",
-        "B": "$2x+1$",
-        "C": "$2x+3$",
-        "D": "$3x$"
-      },
-      "answer": "B",
-      "solution": "Se divide cada término por 3: $\\frac{6x}{3}+\\frac{3}{3}=2x+1$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E018",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E020",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E015",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-12",
-      "topic": "Álgebra",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "Reduce $(x+4)^2-(x^2+16)$.",
-      "options": {
-        "A": "$0$",
-        "B": "$8x+32$",
-        "C": "$32$",
-        "D": "$8x$"
-      },
-      "answer": "D",
-      "solution": "$(x+4)^2=x^2+8x+16$, luego $x^2+8x+16-x^2-16=8x$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E012",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E014",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": []
-      }
-    },
-    {
-      "id": "D-13",
-      "topic": "Ecuaciones e inecuaciones",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Resuelve $3x+6=21$.",
-      "options": {
-        "A": "$x=12$",
-        "B": "$x=1$",
-        "C": "$x=9$",
-        "D": "$x=5$"
-      },
-      "answer": "D",
-      "solution": "$3x=15$, luego $x=5$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E034",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E035",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E033",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-14",
-      "topic": "Ecuaciones e inecuaciones",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "Resuelve $-x\\leq 5$.",
-      "options": {
-        "A": "$x\\leq 5$",
-        "B": "$x\\geq -5$",
-        "C": "$x\\leq -5$",
-        "D": "$x=-5$"
-      },
-      "answer": "B",
-      "solution": "Al multiplicar por $-1$ la desigualdad se invierte: $x\\geq -5$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E037",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E038",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E040",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-15",
-      "topic": "Ecuaciones e inecuaciones",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Resuelve $x-3>2$.",
-      "options": {
-        "A": "$x<5$",
-        "B": "$x\\geq 5$",
-        "C": "$x>5$",
-        "D": "$x>-1$"
-      },
-      "answer": "C",
-      "solution": "Se suma 3 a ambos lados y el sentido no cambia: $x>5$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E039",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E041",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E033",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-16",
-      "topic": "Ecuaciones e inecuaciones",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "Un ascensor soporta a lo más 400 kg. Si $p$ es el peso en kg, ¿qué expresión lo representa?",
-      "options": {
-        "A": "$p\\leq 400$",
-        "B": "$p\\geq 400$",
-        "C": "$p<400$",
-        "D": "$p=400$"
-      },
-      "answer": "A",
-      "solution": "«A lo más» significa que $p$ no supera 400, es decir $p\\leq 400$.",
-      "tags": {
-        "B": [
+            "score": 0.4306809604167938,
+            "source": "model"
+          },
           {
             "error": "E042",
-            "score": 1,
-            "source": "gold"
+            "score": 0.42443931102752686,
+            "source": "model"
           }
         ],
         "C": [
           {
-            "error": "E041",
-            "score": 1,
-            "source": "gold"
+            "error": "E016",
+            "score": 0.47111111879348755,
+            "source": "model"
+          },
+          {
+            "error": "E042",
+            "score": 0.4289589524269104,
+            "source": "model"
+          },
+          {
+            "error": "E005",
+            "score": 0.4280341863632202,
+            "source": "model"
           }
         ],
         "D": [
           {
-            "error": "E040",
-            "score": 1,
-            "source": "gold"
+            "error": "E016",
+            "score": 0.4650903642177582,
+            "source": "model"
+          },
+          {
+            "error": "E005",
+            "score": 0.4388554096221924,
+            "source": "model"
+          },
+          {
+            "error": "E042",
+            "score": 0.42525503039360046,
+            "source": "model"
           }
         ]
       }
     },
     {
-      "id": "D-17",
-      "topic": "Proporcionalidad",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Una receta usa 4 tazas de harina para preparar 12 panes. ¿Cuántos panes salen con 6 tazas, en la misma proporción?",
-      "options": {
-        "A": "$14$",
-        "B": "$8$",
-        "C": "$18$",
-        "D": "$2$"
-      },
-      "answer": "C",
-      "solution": "Es proporcionalidad directa: $12\\cdot\\frac{6}{4}=18$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E023",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E025",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E026",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-18",
-      "topic": "Proporcionalidad",
+      "id": "F-05",
+      "topic": "fracciones",
       "skill": "Resolver problemas",
       "difficulty": "media",
-      "stem": "4 obreros tardan 6 días en una obra. ¿Cuántos días tardan 8 obreros, al mismo ritmo?",
+      "stem": "¿Cuánto es $\\frac{2}{3}+\\frac{1}{4}$?",
       "options": {
-        "A": "$3$ días",
-        "B": "$12$ días",
-        "C": "$2$ días",
-        "D": "$24$ días"
-      },
-      "answer": "A",
-      "solution": "Es proporcionalidad inversa: $4\\cdot 6=8\\cdot x$, luego $x=3$.",
-      "tags": {
-        "B": [
-          {
-            "error": "E024",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E029",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": []
-      }
-    },
-    {
-      "id": "D-19",
-      "topic": "Proporcionalidad",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "En una proporcionalidad inversa se tienen los pares $(3,8)$, $(6,4)$ y $(12,2)$. ¿Cuál es la constante de proporcionalidad?",
-      "options": {
-        "A": "$\\frac{8}{3}$",
-        "B": "$24$",
-        "C": "$12$",
-        "D": "$11$"
+        "A": "$\\frac{3}{7}$",
+        "B": "$\\frac{11}{12}$",
+        "C": "$\\frac{2}{12}$",
+        "D": "$\\frac{3}{12}$"
       },
       "answer": "B",
-      "solution": "La constante es el producto: $3\\cdot 8=6\\cdot 4=12\\cdot 2=24$.",
+      "solution": "Con denominador común 12: $\\frac{8}{12}+\\frac{3}{12}=\\frac{11}{12}$.",
       "tags": {
-        "A": [
-          {
-            "error": "E028",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E030",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
+        "A": [],
+        "C": [],
         "D": []
-      }
-    },
-    {
-      "id": "D-20",
-      "topic": "Proporcionalidad",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "El precio de un artículo sube un 20 % y luego otro 25 % sobre el nuevo precio. ¿Cuál es el aumento total?",
-      "options": {
-        "A": "$45\\,\\%$",
-        "B": "$33{,}3\\,\\%$",
-        "C": "$25\\,\\%$",
-        "D": "$50\\,\\%$"
-      },
-      "answer": "D",
-      "solution": "$1{,}2\\cdot 1{,}25=1{,}5$, es decir un aumento de $50\\,\\%$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E032",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E031",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": []
-      }
-    },
-    {
-      "id": "D-21",
-      "topic": "Sistemas de ecuaciones",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Resuelve el sistema $x+y=7$, $x-y=3$.",
-      "options": {
-        "A": "$x=2$ e $y=5$",
-        "B": "$x=5$ e $y=2$",
-        "C": "$x=4$ e $y=3$",
-        "D": "$x=5$"
-      },
-      "answer": "B",
-      "solution": "Al sumar: $2x=10$, luego $x=5$ e $y=2$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E050",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E049",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E048",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-22",
-      "topic": "Sistemas de ecuaciones",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "¿Cuántas soluciones tiene el sistema $x+y=4$, $2x+2y=8$?",
-      "options": {
-        "A": "Ninguna",
-        "B": "No se puede saber, porque al sustituir se obtiene $0=0$",
-        "C": "Una sola",
-        "D": "Infinitas"
-      },
-      "answer": "D",
-      "solution": "La segunda ecuación es el doble de la primera: son la misma recta.",
-      "tags": {
-        "A": [
-          {
-            "error": "E051",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E047",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": []
-      }
-    },
-    {
-      "id": "D-23",
-      "topic": "Sistemas de ecuaciones",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Dos cuadernos y un lápiz cuestan 2.500 pesos; un cuaderno y tres lápices cuestan 2.000 pesos. ¿Cuál es el precio de cada artículo?",
-      "options": {
-        "A": "Cuaderno $1.100$ y lápiz $300$",
-        "B": "Cuaderno $300$ y lápiz $1.100$",
-        "C": "Cuaderno $1.100$",
-        "D": "Cuaderno $1.000$ y lápiz $500$"
-      },
-      "answer": "A",
-      "solution": "Con $2c+l=2500$ y $c+3l=2000$ resulta $c=1100$ y $l=300$.",
-      "tags": {
-        "B": [
-          {
-            "error": "E052",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E048",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E049",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-24",
-      "topic": "Sistemas de ecuaciones",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "En el sistema $2x+y=7$, $x+3y=6$, se multiplica la segunda ecuación por 2 y se resta de la primera. ¿Qué ecuación resulta?",
-      "options": {
-        "A": "$7y=-5$",
-        "B": "$-5y=1$",
-        "C": "$-5y=-5$",
-        "D": "$-5y=5$"
-      },
-      "answer": "C",
-      "solution": "$(2x+y)-(2x+6y)=7-12$, luego $-5y=-5$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E046",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E045",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": []
-      }
-    },
-    {
-      "id": "D-25",
-      "topic": "Función lineal y afín",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "¿Cuál es la pendiente de la recta que pasa por $(1,2)$ y $(3,8)$?",
-      "options": {
-        "A": "$\\frac{1}{3}$",
-        "B": "$-3$",
-        "C": "$\\frac{8}{3}$",
-        "D": "$3$"
-      },
-      "answer": "D",
-      "solution": "$m=\\frac{8-2}{3-1}=3$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E054",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E055",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E056",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-26",
-      "topic": "Función lineal y afín",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "¿Cuál es la pendiente de la recta $y=2x+5$?",
-      "options": {
-        "A": "$5$",
-        "B": "$7$",
-        "C": "$2$",
-        "D": "$\\frac{5}{2}$"
-      },
-      "answer": "C",
-      "solution": "En $y=mx+n$ la pendiente es el coeficiente de $x$: $m=2$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E053",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "B": [
-          {
-            "error": "E056",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": []
-      }
-    },
-    {
-      "id": "D-27",
-      "topic": "Función lineal y afín",
-      "skill": "Resolver problemas",
-      "difficulty": "baja",
-      "stem": "Un taxi cobra 500 pesos fijos más 200 pesos por kilómetro. Si un viaje costó 1.300 pesos, ¿cuántos kilómetros se recorrieron?",
-      "options": {
-        "A": "$4$ km",
-        "B": "$260.500$ km",
-        "C": "$2{,}2$ km",
-        "D": "$6{,}5$ km"
-      },
-      "answer": "A",
-      "solution": "$500+200x=1300$, luego $x=4$.",
-      "tags": {
-        "B": [
-          {
-            "error": "E060",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E061",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E057",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
-      }
-    },
-    {
-      "id": "D-28",
-      "topic": "Función lineal y afín",
-      "skill": "Resolver problemas",
-      "difficulty": "media",
-      "stem": "Sobre la recta $y=-2x+6$, ¿cuál afirmación es correcta?",
-      "options": {
-        "A": "Es creciente y corta al eje Y en $(0,6)$",
-        "B": "Es decreciente y corta al eje Y en $(0,6)$",
-        "C": "Es decreciente y corta al eje X en $(6,0)$",
-        "D": "Es decreciente y su pendiente es $6$"
-      },
-      "answer": "B",
-      "solution": "Su pendiente $-2$ es negativa y $f(0)=6$.",
-      "tags": {
-        "A": [
-          {
-            "error": "E059",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "C": [
-          {
-            "error": "E058",
-            "score": 1,
-            "source": "gold"
-          }
-        ],
-        "D": [
-          {
-            "error": "E053",
-            "score": 1,
-            "source": "gold"
-          }
-        ]
       }
     }
   ]

@@ -25,7 +25,7 @@ On a 375-question held-out subset with the full catalogue, the tuned retriever s
 
 Teachers can use the ranked suggestions to consider possible explanations for distractors and select follow-up practice. Students can use the error map to review patterns in their answers. An individual answer can have several plausible explanations, and a catalogue can omit the one that applies. The app can abstain at a provisional cosine threshold. The error map has yet to be validated with students and should be used for formative practice.
 
-The [Spanish pilot](results/bench-piloto.md#español-con-descripciones-etiquetas-plata) measures agreement with model-generated labels. Accuracy against teacher labels, calibration of the Spanish abstention threshold and transfer to reserved Spanish questions remain unmeasured. The public demo uses 28 invented draft questions whose distractors were built from catalogue errors and are tagged with those errors. On those options the model ranks the construction error first, above the threshold, for 10 of 71 tagged distractors.
+The [Spanish pilot](results/bench-piloto.md#español-con-descripciones-etiquetas-plata) measures agreement with model-generated labels. Accuracy against teacher labels, calibration of the Spanish abstention threshold and transfer to reserved Spanish questions remain unmeasured. The public demo generates practice questions from templates whose wrong options apply catalogue errors and are tagged with them. On a 28-question sample built the same way, the model ranked the construction error first, above the threshold, for 10 of 71 tagged distractors, so live diagnosis of bare numeric answers stays weak.
 
 ## Open release decisions
 
