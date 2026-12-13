@@ -36,7 +36,7 @@ import { PracticeSessionService } from './practice-session.service';
                   <h2>Patrón: <app-math-text [text]="detail.name" /></h2>
                   <p><app-math-text [text]="detail.description" /></p>
                   <p class="notice"><app-math-text [text]="detail.activity" /></p>
-                  <p>Respaldado por: {{ item.questionIds.join(', ') }}</p>
+                  <p>Respaldado por: {{ questionLabels(item.questionIds) }}</p>
                   @if (practiceQuestions(loadedBank, item).length > 0) {
                     <div class="actions"><ion-button (click)="practice(loadedBank, item)">Practicar este error</ion-button></div>
                   }
@@ -49,7 +49,7 @@ import { PracticeSessionService } from './practice-session.service';
                   <h2>Posible error: <app-math-text [text]="detail.name" /></h2>
                   <p><app-math-text [text]="detail.description" /></p>
                   <p class="notice"><app-math-text [text]="detail.activity" /></p>
-                  <p>Se observó en: {{ item.questionIds.join(', ') }}</p>
+                  <p>Se observó en: {{ questionLabels(item.questionIds) }}</p>
                   @if (practiceQuestions(loadedBank, item).length > 0) {
                     <div class="actions"><ion-button fill="outline" (click)="practice(loadedBank, item)">Practicar este error</ion-button></div>
                   }
@@ -60,7 +60,7 @@ import { PracticeSessionService } from './practice-session.service';
               <h2 id="review-heading">Revisión de respuestas</h2>
               @for (review of reviews(loadedBank, session.questions, session.answers); track review.question.id) {
                 <ion-card class="panel">
-                  <h3>{{ review.question.id }} — <app-math-text [text]="review.question.stem" /></h3>
+                  <h3>Pregunta {{ questionNumber(review.question.id) }} — <app-math-text [text]="review.question.stem" /></h3>
                   <p>Elegiste {{ review.chosen ?? 'sin respuesta' }}. Correcta: {{ review.question.answer }}.</p>
                   @if (review.question.solution) { <p><app-math-text [text]="review.question.solution" /></p> }
                 </ion-card>
@@ -107,6 +107,15 @@ export class ResultPage {
 
   protected errors(bank: Bank, answers: Answer[], kind: ErrorEvidence['kind']): ErrorEvidence[] {
     return buildErrorMap(bank, answers).filter((item) => item.kind === kind);
+  }
+
+  // Users see questions numbered by position; generated ids are internal template names.
+  protected questionNumber(id: string): number {
+    return this.session.questions.findIndex((question) => question.id === id) + 1;
+  }
+
+  protected questionLabels(ids: string[]): string {
+    return ids.map((id) => `pregunta ${this.questionNumber(id)}`).join(', ');
   }
 
   protected catalogItem(catalog: Catalog, error: string) {

@@ -37,5 +37,7 @@ describe('ResultPage', () => {
     expect(text).toContain('Patrón');
     expect(text).toContain('Suma numeradores y denominadores por separado al sumar fracciones');
     expect(text).toContain('hipótesis, no un diagnóstico seguro');
+    expect(text).toContain('Respaldado por: pregunta 1, pregunta 5');
+    expect(text).not.toContain('F-01');
   });
 });
