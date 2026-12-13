@@ -28,7 +28,7 @@ import { PracticeSessionService } from './practice-session.service';
               <p role="note">El mapa es una hipótesis, no un diagnóstico seguro.</p>
             </div>
             @if (summary(loadedBank, session.answers).undiagnosed > 0) {
-              <p class="notice">{{ summary(loadedBank, session.answers).undiagnosed }} respuestas quedaron sin diagnóstico claro.</p>
+              <p class="notice">{{ summary(loadedBank, session.answers).undiagnosed }} {{ summary(loadedBank, session.answers).undiagnosed === 1 ? 'respuesta quedó' : 'respuestas quedaron' }} sin diagnóstico claro.</p>
             }
             @for (item of errors(loadedBank, session.answers, 'pattern'); track item.error) {
               @if (catalogItem(loadedCatalog, item.error); as detail) {
