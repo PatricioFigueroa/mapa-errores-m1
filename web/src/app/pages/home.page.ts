@@ -106,7 +106,7 @@ export class HomePage {
   constructor() {
     this.artifacts
       .loadBank()
-      .then((bank) => this.question.set(bank.questions.find((q) => q.id === 'F-01')))
+      .then((bank) => this.question.set(bank.questions[0]))
       .catch(() => this.question.set(undefined));
   }
 }

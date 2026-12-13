@@ -25,9 +25,9 @@ On a 375-question held-out subset with the full catalogue, the tuned retriever s
 
 Teachers can use the ranked suggestions to consider possible explanations for distractors and select follow-up practice. Students can use the error map to review patterns in their answers. An individual answer can have several plausible explanations, and a catalogue can omit the one that applies. The app can abstain at a provisional cosine threshold. The error map has yet to be validated with students and should be used for formative practice.
 
-The [Spanish pilot](results/bench-piloto.md#español-con-descripciones-etiquetas-plata) measures agreement with model-generated labels. Accuracy against teacher labels, calibration of the Spanish abstention threshold and transfer to reserved Spanish questions remain unmeasured. The prepared demo uses invented questions and a draft Spanish catalogue.
+The [Spanish pilot](results/bench-piloto.md#español-con-descripciones-etiquetas-plata) measures agreement with model-generated labels. Accuracy against teacher labels, calibration of the Spanish abstention threshold and transfer to reserved Spanish questions remain unmeasured. The public demo uses 28 invented draft questions whose distractors were built from catalogue errors and are tagged with those errors. On those options the model ranks the construction error first, above the threshold, for 10 of 71 tagged distractors.
 
 ## Open release decisions
 
-- **D1** covers authorship and publication permission for the guide questions. The demo uses the public contract fixture questions while D1 is open.
+- **D1** covers authorship and publication permission for the guide questions. The demo uses invented draft questions while D1 is open.
 - **D2** covers which weights may be served publicly. The author chose the Eedi-tuned `eedi` variant for the public demo, distributed under CC BY-NC 4.0 with the attribution above, without advertising or commercial use. [Design decisions](diseno.md#9-decisiones-abiertas-del-autor).
