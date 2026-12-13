@@ -10,7 +10,7 @@ Reglas para cualquier modelo que trabaje en este repositorio (Claude, Codex u ot
 ## Reglas duras
 
 - **Licencias.** Nunca subas al repositorio datos de Eedi (CSV, textos de preguntas o de su catálogo) ni material de DEMRE. `data/eedi/` y `artifacts/` están ignorados por git; no fuerces su inclusión.
-- **Datos reales.** No inventes métricas, etiquetas ni resultados. Todo número del README o de `docs/results/` sale de una ejecución reproducible. El catálogo y las etiquetas en español los escribe el autor; puedes proponer borradores marcados como tales.
+- **Datos reales.** No inventes métricas, etiquetas de referencia ni resultados. Todo número del README o de `docs/results/` sale de una ejecución reproducible. Registra la procedencia de preguntas, entradas del catálogo, actividades y etiquetas. Las guías las generó Claude, las etiquetas de plata salen del consenso de modelos y el catálogo y sus actividades son borradores de un modelo de lenguaje sin revisión docente. El navegador genera las preguntas de práctica y sus etiquetas con plantillas. Mantén las preguntas reservadas fuera de la publicación. Una etiqueta generada por plantilla o modelo carece de validación docente.
 - **Privacidad.** Sin cuentas, sin datos personales, sin enviar respuestas de estudiantes a ningún servidor ni analítica.
 - **Secretos.** Las claves van en variables de entorno. No las escribas en código, pruebas, commits ni registros.
 - **Alcance.** No agregues LangChain, LangGraph, bases vectoriales ni funciones que `diseno.md` deja fuera.

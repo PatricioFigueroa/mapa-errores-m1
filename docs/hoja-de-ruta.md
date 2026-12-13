@@ -9,21 +9,21 @@ Convenciones:
 - Los comandos están escritos para Git Bash, desde la raíz del repositorio salvo que se indique otra carpeta.
 - Cada fase termina con un **criterio de salida**. No se pasa a la siguiente sin cumplirlo o sin anotar por qué se omite.
 
-## Estado al 2026-12-07
+## Estado de la versión publicada
 
 | Pieza | Estado | Verificado cómo |
 |---|---|---|
 | `contracts/` | Completo | `uv run contracts/validate.py` y CI |
 | `ml/` métricas, cargador, particiones, recuperadores, afinado, CLI | Implementado | Afinado en GPU y evaluado con Eedi en cinco folds. Véase [resultados](results/README.md). |
-| `server/` | Completo | 17 casos de prueba. Prueba local con `npm run smoke` y un proveedor configurado, como Ollama. |
-| `web/` esqueleto, cara estudiante, cara profesor | Escrito | 35 casos de Angular y tres pruebas del script de KaTeX. Lint y build en verde. Pendiente el recorrido con el modelo real. |
-| Catálogo en español | Borrador de 74 entradas, siete temas | Valida contra el esquema; sin revisión del autor |
-| Banco en español, etiquetas, evaluación, exportación, PWA, despliegue | Banco convertido: 138 preguntas. Etiquetas docentes y evaluación reservada pendientes. Exportación Python en rama. PWA y despliegue pendientes. | [Partición](../data/es/split.json), 42 de desarrollo y 96 de prueba. |
+| `server/` | Completo, opcional | Prueba local con `npm run smoke` y un proveedor configurado, como Ollama. |
+| `web/`, PWA y despliegue | Demo técnica publicada en GitHub Pages | La práctica se genera en el navegador. El diagnóstico usa los pesos afinados con Eedi. Véanse el [workflow de Pages](../.github/workflows/pages.yml) y las [observaciones locales](planes/2026-12-08-w4-i1.md#verificación-local). |
+| Catálogo y actividades | Borrador de 74 entradas y sus actividades, redactado por un modelo de lenguaje sin autoría humana ni revisión docente | El catálogo valida contra el esquema. Véase el [informe en español](results/es-plata.md). |
+| Guías y evaluación en español | Banco local de 138 preguntas generadas por Claude. Evaluación reservada con etiquetas de plata de modelos. | [Informe en español](results/es-plata.md). Las preguntas reservadas siguen inéditas y el etiquetado docente quedó fuera del alcance. |
 
 Hallazgos de la inspección del 2026-11-15:
 
 1. El conjunto tiene 10 guías, incluido el ensayo como G10, con 150 preguntas antes de excluir las que tienen figura. El borrador de catálogo cubre los siete temas iniciales.
-2. **Las soluciones de las guías ya explican cada distractor** ("A multiplica…; B calcula…"). Eso acelera mucho el etiquetado: el motivo de cada alternativa incorrecta ya está escrito por el autor.
+2. **Las soluciones que generó Claude ya incluyen una explicación para cada distractor.**
 3. **Disco C: con 24 GB libres (96 % usado).** El entorno de Python con PyTorch pesa cerca de 5 GB y hay copias de trabajo descartables que ocupan varios GB. La fase 0 es obligatoria antes de entrenar.
 4. Al revisar el formato se vieron las soluciones de las preguntas 1 a 10 de la guía 1. Por eso la guía 1 completa pasa al conjunto de desarrollo (fase 5).
 
@@ -182,17 +182,17 @@ Documentación: `https://sbert.net/docs/sentence_transformer/training_overview.h
 Objetivo: números defendibles, no una sola corrida.
 
 1. Desde `ml/`, ejecutar `scripts/baselines.py` una vez por fold del 0 al 4 y `scripts/train.py` con semilla 0 en esos cinco folds, más las semillas 1 y 2 en el fold 0. Los JSON están en `docs/results/`. Para imprimir la tabla, ejecutar `uv run python scripts/report.py --results ../docs/results`. `scripts/train.py` borra el modelo al terminar la evaluación, salvo con `--keep-model`.
-2. Variante `libre`: es el modelo base sin afinar, salvo que se verifique la licencia MIT del conjunto MaE (`https://github.com/nancyotero-projects/math-misconceptions`, leer el archivo `LICENSE`) y se decida afinarlo con él. Anotar la decisión.
+2. La variante `libre` exporta el modelo base sin afinar para pruebas locales. La demo usa `eedi` (D2).
 
 **Criterio de salida:** tabla con dispersión reproducible con `report.py`, publicada en `docs/results/README.md` y enlazada desde el README principal.
 
 ---
 
-## Fase 5 — Banco en español (paquete P3) **[Modelo]** + decisión **[Tú]**
+## Fase 5 — Banco en español (paquete P3)
 
 Objetivo: convertir las guías a `bank.json` y fijar la partición desarrollo/prueba antes de mirar nada más.
 
-**Decisión D1 primero [Tú]:** confirmar que las preguntas de las guías son de autoría propia y pueden publicarse. Hasta entonces, el banco se genera en `data/es/private/` (agregar esa ruta a `.gitignore`) y no se sube.
+**D1 resuelta.** Claude generó las preguntas originales a pedido del responsable del proyecto. El banco de evaluación se genera en `data/es/private/` y las preguntas reservadas quedan inéditas. La práctica pública usa plantillas con valores al azar. El navegador calcula la respuesta correcta, construye cada distractor y le asigna la etiqueta del error aplicado.
 
 Formato observado de `guiaN.md` (carpeta local de las guías, subcarpeta `tex/`):
 
@@ -230,7 +230,7 @@ Pasos:
 5. Comprobar que todo el LaTeX compila: crear `web/scripts/check-latex.mjs`, que recorre `stem`, `options` y `solution` de un `bank.json` y llama a `katex.renderToString` con `throwOnError: true`, imprimiendo `id` y campo de cada fallo. Arreglar las guías en su origen, no el JSON.
 6. Desde la raíz, ejecutar `uv run contracts/validate.py --only bank data/es/private/bank.json`.
 
-Límite honesto que debe quedar escrito en `docs/results/`: el autor escribió las preguntas, así que el diseño del catálogo no es ciego a ellas. Lo que sí se controla: partición fijada antes, catálogo congelado por commit antes de etiquetar la prueba, umbrales ajustados solo con desarrollo, y tasa de "fuera del catálogo" reportada.
+La partición mantiene separadas las preguntas de desarrollo y las reservadas. El [informe en español](results/es-plata.md) documenta cómo se obtuvieron las etiquetas de plata y qué se midió con ellas.
 
 **Criterio de salida:** `bank.json` valida con `--only bank`, `check-latex` sin fallos, `split.json` generado, lista de preguntas excluidas por figura.
 
@@ -257,11 +257,11 @@ La sintaxis se comprobó en el README de mcpfs. El montaje queda sin verificar e
 
 ---
 
-## Fase 6 — Catálogo y etiquetas **[Tú]**, con herramienta de **[Modelo]**
+## Fase 6 — Catálogo, actividades y etiquetas
 
-Es el trabajo que más valor aporta y el único que no se puede delegar.
+En esta versión, un modelo de lenguaje redactó el catálogo y las actividades de refuerzo (H2 y H4) como borradores sin revisión docente. Las etiquetas de plata se obtuvieron por consenso de modelos. La herramienta y los pasos de etiquetado humano de esta fase se documentan como parte del protocolo original, que quedó fuera del alcance (H3 y D5).
 
-### 6.1 Catálogo (tarea H2)
+### 6.1 Catálogo (procedimiento original)
 
 1. Partir de `data/es/borradores/catalog.borrador.json` (74 entradas, temas 1 a 7).
 2. Pedir a un modelo un borrador para `geometria`, `probabilidad` y el tema de la guía 10, con las mismas reglas, y revisarlo igual que el resto.
@@ -291,20 +291,24 @@ Etiquetar 300 distractores en una planilla con LaTeX crudo es inviable. Se const
 - Modo "repetición": recibe una semilla y un porcentaje, elige esa muestra de la prueba y **oculta las etiquetas previas**.
 - Pruebas: exportación con el formato exacto; la muestra de repetición es determinista para una semilla; nunca muestra predicciones del modelo.
 
-### 6.3 Etiquetado (tarea H3)
+### 6.3 Etiquetado docente (protocolo histórico, no ejecutado)
 
 1. Escribir `data/es/pauta.md` antes de etiquetar: cuándo usar "ambiguo", cuándo "fuera del catálogo", qué hacer si dos errores aplican (el más específico primero).
 2. Etiquetar desarrollo (42 preguntas). Ajustar la pauta si algo no quedó claro. **Aquí** todavía se puede tocar el catálogo; después se congela (6.1, paso 5).
 3. Etiquetar las 96 preguntas reservadas (288 distractores). Ritmo de referencia: 40 distractores por sesión de 45 minutos, es decir unas ocho sesiones. Es una estimación, no una medición.
 4. Dos semanas después: modo repetición con el 20 % de la prueba, sin ver las etiquetas anteriores.
 5. Segundo docente: 30 distractores de la prueba, con la misma herramienta y la misma pauta.
-6. `ml/scripts/agreement.py` **[Modelo]**: lee dos `labels.json` y entrega acuerdo simple y kappa de Cohen, con prueba sobre un caso de valor conocido. Publicar ambos números (autor contra sí mismo, autor contra segundo docente) en `docs/results/etiquetado.md`.
+6. `ml/scripts/agreement.py` **[Modelo]** leería dos `labels.json` y calcularía el acuerdo simple y kappa de Cohen, con una prueba sobre un caso de valor conocido. El plan preveía registrar el acuerdo intraevaluador y entre docentes en `docs/results/etiquetado.md`.
 
 **Criterio de salida:** `data/es/catalog.json` con etiqueta `catalogo-v1`, `data/es/labels.json` completo, `docs/results/etiquetado.md` con los dos acuerdos y la tasa de "fuera del catálogo". Si esa tasa supera 30 % en la prueba, el catálogo se declara insuficiente: se amplía con preguntas **nuevas** y se repite desde 6.1.
 
 ---
 
-## Fase 7 — Evaluación en español (paquete P4) **[Modelo]** escribe, **[Tú]** decide
+## Fase 7 — Evaluación en español (paquete P4)
+
+La [evaluación reservada publicada](results/es-plata.md) mide concordancia con etiquetas de plata. La primera sugerencia del recuperador afinado coincidió con el consenso en el 23 % de 66 distractores reservados. El selector del informe es experimental y la demo ejecuta el recuperador en el navegador. Quedan sin medir el acierto frente a etiquetas docentes y la cobertura en el punto de operación propuesto (D4).
+
+### Procedimiento original con etiquetas de oro (histórico, no ejecutado)
 
 1. `ml/scripts/eval_es.py` con `--bank`, `--catalog`, `--labels`, `--split`, `--model`, `--variant`, `--out`. Usa solo filas con etiqueta de error (ni "ambiguo" ni "fuera del catálogo"); cuenta aparte las descartadas.
 2. Métodos a comparar, todos sobre **prueba**: frecuencia (ajustada con desarrollo), BM25, e5 sin afinar, e5 afinado con Eedi.
@@ -313,7 +317,7 @@ Etiquetar 300 distractores en una planilla con LaTeX crudo es inviable. Se const
    - `catalogo-en`: catálogo traducido al inglés. La traducción se genera una vez con un LLM, la revisa el autor y se guarda en `data/es/catalog.en.json` para que la evaluación sea reproducible;
    - `consulta-en`: consultas traducidas al inglés, generadas una vez y guardadas en `data/es/private/queries.en.json`.
 4. Métricas: `top1`, `recall5`, `mrr`, con intervalo del 95 % por bootstrap **sobre preguntas** (`bootstrap_ci` de `metrics.py`, 10.000 remuestreos). Diferencias entre métodos con bootstrap pareado.
-5. Abstención: barrer el umbral sobre **desarrollo** y graficar acierto entre respondidas contra cobertura. Elegir el umbral según la decisión D4 del autor y solo entonces medir en prueba. Guardar el umbral en el manifiesto.
+5. Abstención: barrer el umbral sobre **desarrollo**, graficar acierto entre respondidas contra cobertura y elegir el umbral antes de medir en prueba. Guardar el umbral en el manifiesto.
 6. Brecha con el inglés: evaluar el mismo modelo en Eedi contra submuestras aleatorias del catálogo Eedi del mismo tamaño que el catálogo en español (20 submuestras, siempre incluyendo el error correcto), y reportar media e intervalo.
 7. Escribir `docs/results/decision-es.md` con la tabla y **una** de estas frases, según el criterio fijado en `diseno.md`: "el afinado transfiere" o "el afinado no transfiere", más qué modelo se servirá.
 8. Las etiquetas de oro pasan a ser las `tags` del banco (`source: "gold"`, `score: 1`). Para preguntas sin etiqueta, las pone el modelo elegido (`source: "model"`), solo sobre el umbral.
@@ -333,7 +337,7 @@ Etiquetar 300 distractores en una planilla con LaTeX crudo es inviable. Se const
 5. `uv run contracts/validate.py artifacts/<variante>` en verde.
 6. Web: `web/scripts/copy-fixtures.mjs` acepta la variable `ARTIFACTS_DIR` (por defecto, los fixtures); `MODEL_SOURCE` pasa a `local` cuando el manifiesto no es el de fixture.
 
-**Criterio de salida:** con `ARTIFACTS_DIR=../artifacts/libre npm start`, las dos caras funcionan con el banco y el catálogo reales.
+**Criterio de salida:** validar los artefactos y probar ambas caras en local con la exportación `eedi`. Véase la [guía W4 e I1](planes/2026-12-08-w4-i1.md#exportar-y-compilar-en-local).
 
 ---
 
@@ -363,11 +367,11 @@ La web funciona sin servidor. Esta fase solo agrega "ordenar texto pegado" y "ej
 
 ## Fase 11 — Publicación de la demo (paquete I1) **[Ambos]**
 
-1. **Modelo en Hugging Face Hub.** Subir la variante `libre` a un repositorio público de modelos con su ficha (datos, métricas, límites, licencia). Así la web lo carga con `MODEL_SOURCE` `hub` y no hay que servir 118 MB desde un alojamiento propio. La variante afinada con Eedi, si se publica, va con licencia CC BY-NC 4.0 y atribución; ante la duda, consultar a los organizadores.
-2. **Web en GitHub Pages**, desde Actions, con `--base-href /mapa-errores-m1/`. Los artefactos pequeños (`catalog.json`, `catalog.f32`, `bank.json`, `manifest.json`) viajan dentro del sitio.
+1. **Modelo.** La variante `eedi` se distribuye con licencia CC BY-NC 4.0, atribución a Eedi y sin publicidad (D2). Los pesos cuantizados están en Git LFS. Véase la [ficha del modelo](model-card.md).
+2. **GitHub Pages.** El [workflow de Pages](../.github/workflows/pages.yml) obtiene los pesos de Git LFS, valida los artefactos públicos y publica el sitio con el modelo y los demás artefactos estáticos.
 3. **matematicas.cl** (tarea H6): fuera del alcance. La demo vive solo en GitHub Pages.
 4. **README:** enlace a la demo, GIF de la cara estudiante, tabla de resultados con intervalos (inglés y español), límites en una línea.
-5. **Ensayo final:** una persona que no conoce el proyecto sigue el README y reproduce la evaluación en español en 30 minutos. Anotar dónde se trabó y corregir el README.
+5. **Ensayo de reproducción por un tercero.** La prueba de 30 minutos con una persona ajena al proyecto sigue sin realizarse.
 
 **Criterio de salida:** demo pública enlazada desde el README.
 
@@ -377,25 +381,25 @@ La web funciona sin servidor. Esta fase solo agrega "ordenar texto pegado" y "ej
 
 Ideas ya conversadas, en orden de valor. Ninguna está comprometida.
 
-1. **Generador paramétrico.** Cada error del catálogo se escribe como una regla que produce su distractor (por ejemplo, "suma numeradores y denominadores" produce $\frac{a+c}{b+d}$). Una plantilla por tipo de ejercicio genera preguntas ilimitadas con etiqueta exacta, sin LLM y sin etiquetar a mano. Resuelve el banco chico y permite medir al modelo con miles de casos. Primer paso: tres plantillas de fracciones y potencias, con pruebas que verifiquen que los cuatro valores son distintos y que el distractor coincide con la regla.
+1. **Ampliar las plantillas de práctica.** La demo ya genera preguntas en el navegador. Se pueden cubrir más errores del catálogo con reglas que calculen el distractor y su etiqueta, y probar que las alternativas sean distintas.
 2. **Seguimiento local por estudiante.** Por error: oportunidades y caídas en el tiempo; estados "activo", "en mejora", "superado"; pantalla "qué practicar hoy". Todo en el dispositivo, con conteos simples. Necesita al menos tres preguntas por error, por eso va después del generador.
 3. **Preguntas con figura** (geometría).
 4. **Vista de curso para el profesor.** Exige cuentas, servidor, base de datos y consentimiento para datos de menores: es otro proyecto, con asesoría legal.
 
 ---
 
-## Decisiones pendientes del autor
+## Decisiones del proyecto
 
-| ID | Decisión | Bloquea |
-|---|---|---|
-| D1 | Resuelta: generadas por Claude a pedido del autor, originales y publicables (ver `diseno.md`) | Subir `bank.json` (fase 5) |
-| D2 | Pesos de la demo pública: `libre` por defecto | Fase 11 |
-| D3 | ¿Pedir autorización escrita a DEMRE? Sin ella no se usa su material | Nada |
-| D4 | Umbral de "útil para un profesor" (referencia: 60 % de acierto con 70 % de cobertura) | Fase 7, paso 5 |
-| D5 | Quién es el segundo docente | Fase 6.3, paso 5 |
-| D6 | Nombre definitivo del repositorio | Fase 11 |
-| D7 | Tema (`topic`) de la guía 10 y si el ensayo entra al banco. **Resuelta 2026-12-05:** entra como G10, `topic` = `repaso-integral` | Fase 5 |
-| D8 | Normalizar la notación de Eedi a `$…$` | Fase 2, paso 6 |
+| ID | Decisión |
+|---|---|
+| D1 | **Resuelta (2026-12-12).** Claude generó las preguntas originales a pedido del responsable del proyecto. Las guías son publicables y las preguntas reservadas quedan inéditas. Véase la [procedencia](diseno.md#9-decisiones-de-publicación). |
+| D2 | **Resuelta.** GitHub Pages sirve los pesos afinados con Eedi desde Git LFS, con atribución a Eedi, licencia CC BY-NC 4.0 y sin publicidad. |
+| D3 | **Resuelta.** Los ítems oficiales de DEMRE llevan la indicación *Derechos reservados* y quedan excluidos. Esta versión no requiere solicitar autorización a DEMRE. |
+| D4 | **Resuelta.** La demo no alcanzó la meta de utilidad docente del 60 % top-1. La primera sugerencia del recuperador afinado coincidió con las [etiquetas de plata](results/es-plata.md) en el 23 % de 66 distractores reservados. Quedan sin medir el acierto frente a etiquetas docentes y la cobertura en el punto de operación propuesto. |
+| D5 | **Fuera de alcance.** El etiquetado docente y la incorporación de un segundo docente etiquetador quedan fuera de esta versión. |
+| D6 | **Resuelta.** El repositorio conserva el nombre `mapa-errores-m1` y el código se escribe en inglés. |
+| D7 | **Resuelta (2026-12-05).** El ensayo entra como G10, con `topic` = `repaso-integral` (fase 5). |
+| D8 | Normalizar la notación de Eedi a `$…$` (fase 2, paso 6). |
 
 ## Orden y dependencias
 
@@ -408,7 +412,7 @@ Fase 0 ─► Fase 1
                                                                     Fase 10 ─┘ (opcional)
 ```
 
-Las fases 2 a 4 (máquina) y 5 a 6 (autor) avanzan en paralelo: mientras la GPU entrena, se etiqueta.
+El esquema muestra las dependencias del plan original. La evaluación reservada publicada usó las etiquetas de plata de la fase 6.
 
 ## Dónde buscar, en resumen
 
