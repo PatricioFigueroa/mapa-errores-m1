@@ -56,7 +56,7 @@ import { MathTextComponent } from '../shared/math-text.component';
                   <p><strong>Correcto.</strong></p>
                 } @else {
                   <p><strong>Incorrecto.</strong>
-                    @if (errorName(); as name) { Posible error (hipótesis del modelo): {{ name }}. } @else { Ningún error del catálogo explica bien esta alternativa. }
+                    @if (errorName(); as name) { {{ errorSource() === 'gold' ? 'Error que lleva a esta alternativa' : 'Posible error (hipótesis del modelo)' }}: {{ name }}. } @else { Ningún error del catálogo explica bien esta alternativa. }
                   </p>
                 }
                 @if (q.solution) { <p><app-math-text [text]="q.solution" /></p> }
@@ -90,6 +90,7 @@ export class HomePage {
   protected readonly question = signal<Question | undefined>(undefined);
   protected readonly chosen = signal<OptionLetter | undefined>(undefined);
   protected readonly errorName = signal<string | undefined>(undefined);
+  protected readonly errorSource = signal<string | undefined>(undefined);
   private readonly artifacts = inject(ArtifactsService);
 
   protected async choose(letter: OptionLetter): Promise<void> {
@@ -100,6 +101,7 @@ export class HomePage {
     const catalog = await this.artifacts.loadCatalog().catch(() => undefined);
     if (this.chosen() === letter) {
       this.errorName.set(catalog?.items.find((item) => item.id === top.error)?.name);
+      this.errorSource.set(top.source);
     }
   }
 
