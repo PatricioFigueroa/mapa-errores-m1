@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/PatricioFigueroa/mapa-errores-m1/actions/workflows/ci.yml/badge.svg)](https://github.com/PatricioFigueroa/mapa-errores-m1/actions/workflows/ci.yml)
 
-**Work in progress.** A tool that explains *why* a multiple-choice math answer is wrong, not just *that* it is wrong.
+A tool that explains *why* a multiple-choice math answer is wrong, not just *that* it is wrong.
 
 **Technical demo:** [try the live app](https://patriciofigueroa.github.io/mapa-errores-m1/). It demonstrates the Eedi-tuned model and is for non-commercial use under CC BY-NC 4.0.
 
@@ -36,7 +36,7 @@ The full design (in Spanish) is in [`docs/diseno.md`](docs/diseno.md); the work 
 | Artifact contracts and fixtures | Done; validator passes |
 | `ml/` metrics, data loader, leakage-safe folds, retrievers, fine-tuning, CLI | Done; trained and evaluated on the Eedi data (see below) |
 | `server/` | Done. 17 test cases. Run `npm run smoke` from `server/` with a configured provider such as Ollama. |
-| `web/` skeleton, student face, teacher face | Implemented. Lint, build, 44 Angular tests and five script tests pass. |
+| `web/` skeleton, student face, teacher face | Implemented. Lint, build, 74 Angular tests and five script tests pass. |
 | Spanish misconception catalogue | 74-entry AI draft; no human author or teacher review |
 | Spanish question bank | 138 usable questions from Claude-generated study guides, split into 42 development and 96 reserved questions. No teacher validation. |
 | Spanish silver-label evaluation | The Eedi-tuned retriever's first suggestion agreed with the silver-label consensus on 23% of 66 reserved distractors. Accuracy against teacher labels and coverage at the proposed operating point are unmeasured. See the [silver-label evaluation](docs/results/es-plata.md). |
