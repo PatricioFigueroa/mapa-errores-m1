@@ -55,6 +55,7 @@ def main() -> None:
 
 def run_worker(args, queries) -> None:
     import numpy as np
+
     from mapa_errores.retrieval_benchmark import benchmark_backend
 
     profile, scores = benchmark_backend(
@@ -66,8 +67,12 @@ def run_worker(args, queries) -> None:
 
 def run_benchmark(args, queries) -> None:
     import numpy as np
-    from mapa_errores.browser_export import _top_indices
-    from mapa_errores.retrieval_benchmark import execution_environment, pairwise_parity
+
+    from mapa_errores.retrieval_benchmark import (
+        execution_environment,
+        pairwise_parity,
+        prediction_rows,
+    )
 
     catalog_path = args.artifacts / "catalog.json"
     catalog = read_json(catalog_path)
@@ -106,22 +111,12 @@ def run_benchmark(args, queries) -> None:
     query_hash = queries_digest(queries)
     if args.rankings_out:
         for backend, matrix in scores.items():
-            ranking = _top_indices(matrix, len(ids))
-            rows = [
-                {
-                    "question_id": key[0],
-                    "option": key[1],
-                    "score": float(matrix[row, indices[0]]),
-                    "ranking": [ids[index] for index in indices],
-                }
-                for row, (key, indices) in enumerate(zip(queries, ranking, strict=True))
-            ]
             write_json(args.rankings_out / (backend + ".json"), {
                 "version": 1,
                 "source": backend,
                 "catalog_sha256": catalog_hash,
                 "queries_sha256": query_hash,
-                "rows": rows,
+                "rows": prediction_rows(matrix, ids, queries),
             })
     report = {
         "version": 1,

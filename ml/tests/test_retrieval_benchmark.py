@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from mapa_errores.retrieval_benchmark import (
     pairwise_parity,
     peak_resident_bytes,
+    prediction_rows,
     timed_rankings,
 )
 
@@ -25,6 +26,24 @@ def test_backend_timer_records_one_first_query_and_all_warm_repeats():
     assert 0 <= measurements["warm_query_ms_p50"] <= measurements["warm_query_ms_p95"]
     assert np.array_equal(scores, np.eye(2))
     assert peak_resident_bytes() > 0
+
+
+def test_prediction_rows_include_every_score_in_ranked_catalogue_order():
+    rows = prediction_rows(
+        np.array([[0.2, -0.3, 0.6], [0.4, 0.4, 0.1]]),
+        ["E001", "E002", "E003"],
+        [("alfa", "D"), ("beta", "B")],
+    )
+    assert rows == [
+        {
+            "question_id": "alfa", "option": "D",
+            "ranking": ["E003", "E001", "E002"], "scores": [0.6, 0.2, -0.3],
+        },
+        {
+            "question_id": "beta", "option": "B",
+            "ranking": ["E001", "E002", "E003"], "scores": [0.4, 0.4, 0.1],
+        },
+    ]
 
 
 def test_pairwise_parity_counts_shape_matches_and_boundary_crossings():

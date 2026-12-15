@@ -3,7 +3,7 @@
 import hashlib
 import platform
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import asdict
 from importlib.metadata import version
 from itertools import combinations
@@ -147,6 +147,21 @@ def benchmark_backend(
         "runtime_versions": runtime,
         **latency,
     }, scores
+
+
+def prediction_rows(
+    scores: np.ndarray, ids: list[str], keys: Iterable[tuple[str, str]],
+) -> list[dict]:
+    rankings = _top_indices(scores, len(ids))
+    return [
+        {
+            "question_id": question_id,
+            "option": option,
+            "ranking": [ids[index] for index in indices],
+            "scores": [float(row[index]) for index in indices],
+        }
+        for (question_id, option), row, indices in zip(keys, scores, rankings, strict=True)
+    ]
 
 
 def pairwise_parity(scores: dict[str, np.ndarray], threshold: float) -> list[dict]:

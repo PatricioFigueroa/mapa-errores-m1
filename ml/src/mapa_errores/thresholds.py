@@ -24,7 +24,8 @@ class Reference:
 @dataclass(frozen=True)
 class Prediction:
     ranking: tuple[str, ...]
-    score: float | None = None
+    # Legacy retrieval predictions only have a score for the first result.
+    scores: tuple[float, ...] = ()
     status: Literal["ok", "abstain", "error"] = "ok"
 
 
@@ -178,16 +179,23 @@ def load_predictions(
         if key in result or key not in queries:
             raise ValueError("Predictions must identify unique distractors in the input bank")
         status = row.get("status", "ok")
-        ranking, score = row.get("ranking", []), row.get("score")
+        ranking = row.get("ranking", [])
         if status not in {"ok", "abstain", "error"} or (not llm and status != "ok"):
             raise ValueError("Invalid prediction status")
         if not isinstance(ranking, list) or not all(error in ids for error in ranking):
             raise ValueError("Rankings must contain current catalogue IDs")
         if len(set(ranking)) != len(ranking) or (status == "ok") != bool(ranking):
             raise ValueError("Successful predictions require distinct ranked IDs")
-        if not llm and (type(score) not in (int, float) or not -1 <= score <= 1):
-            raise ValueError("Retrieval predictions require a cosine score in [-1, 1]")
-        result[key] = Prediction(tuple(ranking), None if llm else score, status)
+        scores = []
+        if not llm:
+            scores = row.get("scores", [row.get("score")])
+            if not isinstance(scores, list) or ("scores" in row and len(scores) != len(ranking)):
+                raise ValueError("Retrieval scores must match the ranking")
+            if any(type(score) not in (int, float) or not -1 <= score <= 1 for score in scores):
+                raise ValueError("Retrieval predictions require cosine scores in [-1, 1]")
+            if scores != sorted(scores, reverse=True):
+                raise ValueError("Retrieval scores must be sorted in descending order")
+        result[key] = Prediction(tuple(ranking), tuple(scores), status)
     if result.keys() != queries.keys():
         raise ValueError("Prediction file must include every distractor (LLM errors may be explicit rows)")
     return result
@@ -211,20 +219,20 @@ def recorded_predictions(
                 or scores != sorted(scores, reverse=True)
             ):
                 raise ValueError("Expected sorted model tags from the declared score floor")
-            result[question["id"], option] = Prediction(ranking, scores[0] if scores else None)
+            result[question["id"], option] = Prediction(ranking, tuple(scores))
     if result.keys() != queries.keys():
         raise ValueError("Recorded tags must cover the input bank")
     return result
 
 
-def ratio(numerator: int, denominator: int) -> float | None:
-    return numerator / denominator if denominator else None
+def ratio(numerator: int | None, denominator: int) -> float | None:
+    return numerator / denominator if numerator is not None and denominator else None
 
 
 def accepted(prediction: Prediction, threshold: float | None) -> bool:
     if prediction.status != "ok" or not prediction.ranking:
         return False
-    return threshold is None or (prediction.score is not None and prediction.score >= threshold)
+    return threshold is None or (bool(prediction.scores) and prediction.scores[0] >= threshold)
 
 
 def summarize(
@@ -238,10 +246,18 @@ def summarize(
     catalog_keys = [key for key in keys if key in references and references[key].category == "catalog"]
     accepted_catalog = [key for key in available if key in references and references[key].category == "catalog"]
     top1_hits = sum(predictions[key].ranking[0] in references[key].errors for key in accepted_catalog)
-    topk_hits = sum(
-        bool(set(predictions[key].ranking[:ranked_depth]).intersection(references[key].errors))
-        for key in accepted_catalog
-    )
+    topk_hits = 0
+    for key in accepted_catalog:
+        prediction = predictions[key]
+        ranking = prediction.ranking[:ranked_depth]
+        if threshold is not None:
+            scores = prediction.scores[:ranked_depth]
+            if len(scores) < len(ranking):
+                # A top-1-only export cannot determine which other candidates were shown.
+                topk_hits = None
+                break
+            ranking = tuple(error for error, score in zip(ranking, scores, strict=True) if score >= threshold)
+        topk_hits += any(error in references[key].errors for error in ranking)
     return {
         "distractors": count,
         "questions": len({key[0] for key in keys}),
