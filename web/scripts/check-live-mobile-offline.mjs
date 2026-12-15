@@ -35,7 +35,7 @@ async function practice() {
   assert.equal(answered, 5, 'Practice should contain five questions');
   await page.waitForURL('**/practicar/resultado', { timeout: 20_000 });
   await page.getByRole('heading', { name: 'Revisión de respuestas' }).waitFor();
-  await page.getByRole('button', { name: 'Ver mi progreso', exact: true }).click();
+  await page.getByRole('link', { name: 'Ver mi progreso', exact: true }).click();
   await page.waitForURL('**/practicar/progreso');
   await page.getByRole('heading', { name: 'Por error conceptual' }).waitFor();
   const answeredTotal = Number(await page.locator('.summary dd').first().innerText());
