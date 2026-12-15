@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
-from shutil import copytree
+from shutil import copy2, copytree
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -16,6 +16,7 @@ from mapa_errores.text import format_passage, format_query
 
 DIM = 384
 MODEL_FILE = Path("onnx/model_quantized.onnx")
+FP32_MODEL_FILE = Path("onnx/model.onnx")
 BATCH_SIZE = 16
 PARITY_QUERIES = 20
 PARITY_MIN_MATCHES = 18
@@ -187,7 +188,7 @@ def quantize_token_embeddings(source: Path, destination: Path) -> None:
     save(model, destination)
 
 
-def export_model(model_id: str, directory: Path) -> None:
+def export_model(model_id: str, directory: Path, *, include_fp32: bool = False) -> None:
     from sentence_transformers import SentenceTransformer
 
     with compatible_checkpoint(model_id) as checkpoint:
@@ -197,6 +198,9 @@ def export_model(model_id: str, directory: Path) -> None:
         )
         encoder = model[0].auto_model
         quantize_token_embeddings(encoder.path, directory / MODEL_FILE)
+        if include_fp32:
+            # The E5-small export stores its tensors inside the ONNX graph.
+            copy2(encoder.path, directory / FP32_MODEL_FILE)
         encoder.config.save_pretrained(directory)
         tokenizer = model.tokenizer
         tokenizer.model_max_length = model.max_seq_length
@@ -207,13 +211,18 @@ def export_model(model_id: str, directory: Path) -> None:
 
 
 class QuantizedEncoder:
-    def __init__(self, model_directory: Path):
-        from onnxruntime import InferenceSession
+    def __init__(self, model_directory: Path, *, graph: Path | None = None, threads: int | None = None):
+        from onnxruntime import InferenceSession, SessionOptions
         from transformers import AutoTokenizer
 
         self.tokenizer = AutoTokenizer.from_pretrained(model_directory, local_files_only=True)
+        options = None
+        if threads is not None:
+            options = SessionOptions()
+            options.intra_op_num_threads = threads
+            options.inter_op_num_threads = 1
         self.session = InferenceSession(
-            str(model_directory / MODEL_FILE), providers=["CPUExecutionProvider"],
+            str(graph or model_directory / MODEL_FILE), sess_options=options, providers=["CPUExecutionProvider"],
         )
         self.input_names = [item.name for item in self.session.get_inputs()]
 
@@ -233,7 +242,7 @@ class QuantizedEncoder:
 
 def export_artifacts(
     model_id: str, catalogue_path: Path, bank_path: Path, labels_path: Path | None,
-    variant: str, threshold: float, out: Path,
+    variant: str, threshold: float, out: Path, *, include_fp32: bool = False,
 ) -> None:
     catalog = map_catalog(read_json(catalogue_path))
     raw_catalog = json_bytes(catalog)
@@ -248,7 +257,7 @@ def export_artifacts(
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="p5-", dir=out.parent) as temporary:
         staging = Path(temporary)
-        export_model(model_id, staging / "model")
+        export_model(model_id, staging / "model", include_fp32=include_fp32)
         encoder = QuantizedEncoder(staging / "model")
         raw_vectors = catalog_f32(encoder.encode(catalogue_texts(catalog)))
         if labels_path is None:
@@ -278,6 +287,17 @@ class Parity:
     same_top_five: int
     same_order: int
     same_top_one: int
+
+
+def ranking_parity(reference: np.ndarray, candidate: np.ndarray) -> Parity:
+    if reference.ndim != 2 or reference.shape != candidate.shape or not reference.shape[1]:
+        raise ValueError("Rankings must have the same nonempty top-k layout")
+    return Parity(
+        total=len(reference),
+        same_top_five=int(np.all(np.sort(reference, axis=1) == np.sort(candidate, axis=1), axis=1).sum()),
+        same_order=int(np.all(reference == candidate, axis=1).sum()),
+        same_top_one=int((reference[:, 0] == candidate[:, 0]).sum()),
+    )
 
 
 def parity_queries(bank_path: Path | None) -> list[str]:
@@ -312,9 +332,4 @@ def check_parity(model_id: str, artifacts: Path, bank_path: Path | None) -> Pari
     encoder = QuantizedEncoder(artifacts / "model")
     onnx_catalog = np.fromfile(artifacts / "catalog.f32", dtype="<f4").reshape(len(passages), DIM)
     onnx_top = _top_indices(encoder.encode(queries) @ onnx_catalog.T, 5)
-    return Parity(
-        total=len(queries),
-        same_top_five=int(np.all(np.sort(pt_top, axis=1) == np.sort(onnx_top, axis=1), axis=1).sum()),
-        same_order=int(np.all(pt_top == onnx_top, axis=1).sum()),
-        same_top_one=int((pt_top[:, 0] == onnx_top[:, 0]).sum()),
-    )
+    return ranking_parity(pt_top, onnx_top)

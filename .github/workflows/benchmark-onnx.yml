@@ -1,0 +1,32 @@
+name: Published ONNX CPU benchmark
+
+on:
+  push:
+    paths:
+      - .github/workflows/benchmark-onnx.yml
+      - ml/scripts/benchmark_retrieval.py
+      - ml/src/mapa_errores/retrieval_benchmark.py
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark-onnx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ml/export
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: false
+      - run: uv sync --locked
+      - name: Measure the public model on invented contract questions
+        run: >-
+          uv run --locked python ../scripts/benchmark_retrieval.py
+          --artifacts ../../demo-artifacts --bank ../../contracts/fixtures/bank.json
+          --threads 1 --repeats 3

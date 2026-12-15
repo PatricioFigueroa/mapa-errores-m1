@@ -21,8 +21,14 @@ def main() -> None:
         help="Minimum cosine score for a diagnosis (default: %(default)s)",
     )
     parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument(
+        "--include-fp32", action="store_true", help="Keep the full-precision ONNX graph for a local benchmark",
+    )
     args = parser.parse_args()
-    export_artifacts(args.model, args.catalog, args.bank, args.labels, args.variant, args.threshold, args.out)
+    export_artifacts(
+        args.model, args.catalog, args.bank, args.labels, args.variant, args.threshold, args.out,
+        include_fp32=args.include_fp32,
+    )
     print(f"Exported artifacts to {args.out}")
 
 
