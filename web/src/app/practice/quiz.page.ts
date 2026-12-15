@@ -9,6 +9,7 @@ import { IonRadioGroup } from '@ionic/angular/ion-radio-group';
 import { IonTitle } from '@ionic/angular/ion-title';
 import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { ProgressService } from '../core/progress.service';
+import { snapshotAnswers } from '../core/progress';
 import { OptionLetter } from '../core/contracts';
 import { MathTextComponent } from '../shared/math-text.component';
 import { PracticeSessionService } from './practice-session.service';
@@ -88,7 +89,11 @@ export class QuizPage {
       this.index.update((index) => index + 1);
       return;
     }
-    this.progress.save({ date: new Date().toISOString(), topic: this.session.topic, answers: this.session.answers });
+    this.progress.save({
+      date: new Date().toISOString(),
+      topic: this.session.topic,
+      answers: snapshotAnswers(this.session.questions, this.session.answers),
+    });
     void this.router.navigateByUrl('/practicar/resultado');
   }
 }

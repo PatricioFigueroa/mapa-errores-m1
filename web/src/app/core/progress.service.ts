@@ -1,11 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Answer } from './error-map';
-
-export interface Attempt {
-  date: string;
-  topic: string | null;
-  answers: Answer[];
-}
+import { Attempt, isSavedAnswer } from './progress';
 
 const STORAGE_KEY = 'mapa-errores:v1';
 
@@ -41,5 +35,5 @@ function isAttempt(value: unknown): value is Attempt {
   return typeof attempt.date === 'string' &&
     (attempt.topic === null || typeof attempt.topic === 'string') &&
     Array.isArray(attempt.answers) &&
-    attempt.answers.every((answer) => typeof answer?.questionId === 'string' && ['A', 'B', 'C', 'D'].includes(answer.chosen));
+    attempt.answers.every(isSavedAnswer);
 }

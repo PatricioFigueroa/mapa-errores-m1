@@ -14,5 +14,5 @@ export function rankCatalog(query: Float32Array, catalog: Float32Array, dim: num
 }
 
 export function diagnose(ranked: Ranked[], threshold: number, top = 3): Ranked[] {
-  return ranked.length && ranked[0].score >= threshold ? ranked.slice(0, Math.max(0, top)) : [];
+  return ranked.filter(({ score }) => Number.isFinite(score) && score >= threshold).slice(0, Math.max(0, top));
 }

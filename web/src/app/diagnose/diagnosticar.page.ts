@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { IonBackButton } from '@ionic/angular/ion-back-button';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonButtons } from '@ionic/angular/ion-buttons';
@@ -30,7 +31,7 @@ const LETTERS: OptionLetter[] = ['A', 'B', 'C', 'D'];
   selector: 'app-diagnosticar',
   imports: [
     FormsModule, IonBackButton, IonButton, IonButtons, IonCard, IonContent, IonHeader, IonInput,
-    IonItem, IonList, IonRadio, IonRadioGroup, IonTextarea, IonTitle, IonToolbar, MathTextComponent,
+    IonItem, IonList, IonRadio, IonRadioGroup, IonTextarea, IonTitle, IonToolbar, MathTextComponent, RouterLink,
   ],
   templateUrl: './diagnosticar.page.html',
   styleUrl: './diagnosticar.page.scss',

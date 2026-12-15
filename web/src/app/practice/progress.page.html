@@ -1,0 +1,83 @@
+<ion-header><ion-toolbar><ion-title>Mi progreso</ion-title></ion-toolbar></ion-header>
+<ion-content>
+  <main class="page-shell">
+    <header class="page-intro">
+      <h1>Mi progreso</h1>
+      <p>Historial de hasta 50 prácticas en este navegador. Las preguntas y sus etiquetas se generan con plantillas; el modelo solo hace predicciones en «Diagnosticar».</p>
+      <div class="actions"><ion-button routerLink="/practicar">Elegir un tema</ion-button></div>
+    </header>
+
+    @if (report().total > 0) {
+      <section class="page-section" aria-labelledby="stats-heading">
+        <h2 id="stats-heading">Resumen de práctica</h2>
+        <dl class="summary">
+          <div><dt>Preguntas respondidas</dt><dd>{{ report().total }}</dd></div>
+          <div><dt>Correctas</dt><dd>{{ report().correct }} de {{ report().total }}</dd></div>
+          <div><dt>Incorrectas sin etiqueta</dt><dd>{{ report().unclassified }} de {{ report().total - report().correct }}</dd></div>
+        </dl>
+      </section>
+      <section class="page-section" aria-labelledby="category-heading">
+        <h2 id="category-heading">Por error conceptual</h2>
+        <p>El primer número cuenta las veces que elegiste una alternativa con ese error. El segundo cuenta todas las preguntas respondidas que ofrecían esa alternativa, incluidas las que acertaste. Una pregunta puede contar en varias categorías.</p>
+        <p>La etiqueta describe cómo se generó la alternativa. Tu elección por sí sola no permite saber qué razonamiento seguiste.</p>
+        @if (catalogFailed()) {
+          <p class="notice" role="status">El catálogo no está disponible. Por ahora se muestran los códigos de error.</p>
+          <div class="actions"><ion-button fill="outline" (click)="loadCatalog()">Volver a cargar el catálogo</ion-button></div>
+        }
+        @for (row of selected(); track row.error) {
+          <ion-card class="panel category">
+            <div class="category-header">
+              <h3><app-math-text [text]="row.name" /></h3>
+              <p><strong>{{ row.selected }} de {{ row.offered }}</strong></p>
+            </div>
+            <meter [max]="row.offered" [value]="row.selected" aria-hidden="true"></meter>
+            @if (row.activity) {
+              <details>
+                <summary>Ver actividad de refuerzo</summary>
+                <p><app-math-text [text]="row.activity" /></p>
+              </details>
+            }
+            @if (row.canPractice) {
+              <div class="actions">
+                <ion-button fill="outline" (click)="practice(row.error)">Practicar este error</ion-button>
+              </div>
+            }
+          </ion-card>
+        } @empty {
+          <p class="notice">Aún no elegiste ninguna alternativa etiquetada con un error del catálogo.</p>
+        }
+        @if (other().length) {
+          <details class="other">
+            <summary>Ver categorías ofrecidas que no elegiste ({{ other().length }})</summary>
+            <ul>
+              @for (row of other(); track row.error) {
+                <li><app-math-text [text]="row.name" /> <strong>0 de {{ row.offered }}</strong></li>
+              }
+            </ul>
+          </details>
+        }
+      </section>
+    } @else if (!hasHistory()) {
+      <ion-card class="panel">
+        <h2>Aún no hay prácticas guardadas</h2>
+        <p>Completa una práctica para ver las alternativas que elegiste y encontrar ejercicios de refuerzo.</p>
+      </ion-card>
+    }
+
+    @if (report().legacy > 0) {
+      <p class="notice">Respuestas antiguas excluidas del resumen: {{ report().legacy }}. Se guardaron antes de que el historial registrara qué errores ofrecía cada pregunta.</p>
+    }
+    @if (hasHistory()) {
+      <div class="actions">
+        @if (confirmClear()) {
+          <p>¿Borrar el historial de práctica de este navegador?</p>
+          <ion-button fill="outline" (click)="confirmClear.set(false)">Cancelar</ion-button>
+          <ion-button (click)="clear()">Sí, borrar</ion-button>
+        } @else {
+          <ion-button fill="outline" (click)="confirmClear.set(true)">Borrar mi progreso</ion-button>
+        }
+      </div>
+    }
+    <p role="status">{{ status() }}</p>
+  </main>
+</ion-content>

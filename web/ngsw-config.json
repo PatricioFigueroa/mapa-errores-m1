@@ -17,13 +17,17 @@
       }
     },
     {
+      "name": "catalog",
+      "installMode": "prefetch",
+      "resources": { "files": ["/assets/artifacts/catalog.json"] }
+    },
+    {
       "name": "artifacts",
       "installMode": "lazy",
       "updateMode": "lazy",
       "resources": {
         "files": [
           "/assets/artifacts/manifest.json",
-          "/assets/artifacts/catalog.json",
           "/assets/artifacts/catalog.f32",
           "/assets/artifacts/bank.json",
           "/assets/artifacts/model-source.json"
