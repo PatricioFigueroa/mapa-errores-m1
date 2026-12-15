@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, devices } from 'playwright-core';
 
 const baseUrl = (process.env.MAPA_DEMO_URL ?? 'https://patriciofigueroa.github.io/mapa-errores-m1/').replace(/\/?$/, '/');
@@ -48,7 +49,7 @@ async function labelWithoutNetwork() {
   for (const [letter, value] of Object.entries({ A: '$4$', B: '$2$', C: '$8$', D: '$6$' })) {
     await page.getByLabel(`Alternativa ${letter}`, { exact: true }).fill(value);
   }
-  await page.getByLabel('Alternativa correcta', { exact: true }).selectOption('A');
+  await page.getByRole('combobox', { name: 'Alternativa correcta', exact: true }).selectOption('A');
   await page.getByRole('button', { name: 'Continuar a los juicios' }).click();
   await page.getByLabel('Juicio para B').selectOption('catalog');
   const entry = page.getByLabel('Error principal para B');
@@ -97,7 +98,17 @@ try {
     await page.reload({ waitUntil: 'load' });
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 60_000 });
   });
-  console.log('Service worker controls the mobile context');
+  // Angular claims the page before its prefetch finishes. Inspect the cache so
+  // the test never warms the catalogue by requesting it directly.
+  const catalogUrl = `${baseUrl}assets/artifacts/catalog.json`;
+  const prefetchDeadline = Date.now() + 60_000;
+  let catalogCached = false;
+  while (!catalogCached && Date.now() < prefetchDeadline) {
+    catalogCached = await page.evaluate(async (url) => Boolean(await caches.match(url)), catalogUrl);
+    if (!catalogCached) await delay(250);
+  }
+  assert.ok(catalogCached, 'The service worker should prefetch the catalogue');
+  console.log('Service worker controls the mobile context and has prefetched the catalogue');
 
   await context.setOffline(true);
   console.log('Offline independent teacher labels:', await labelWithoutNetwork());
