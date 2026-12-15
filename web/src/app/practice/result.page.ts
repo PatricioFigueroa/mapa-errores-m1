@@ -10,7 +10,6 @@ import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import { ArtifactsService } from '../core/artifacts.service';
 import { Bank, Catalog, OptionLetter, Question } from '../core/contracts';
 import { Answer, ErrorEvidence, buildErrorMap, pickPractice, summarize } from '../core/error-map';
-import { ProgressService } from '../core/progress.service';
 import { MathTextComponent } from '../shared/math-text.component';
 import { PracticeSessionService } from './practice-session.service';
 
@@ -26,6 +25,7 @@ import { PracticeSessionService } from './practice-session.service';
             <div class="page-intro">
               <h1>Resultado: {{ summary(loadedBank, session.answers).correct }} de {{ summary(loadedBank, session.answers).total }} correctas</h1>
               <p role="note">El mapa es una hipótesis, no un diagnóstico seguro.</p>
+              <p>Las etiquetas describen el error aplicado por la plantilla al generar cada alternativa incorrecta.</p>
             </div>
             @if (summary(loadedBank, session.answers).undiagnosed > 0) {
               <p class="notice">{{ summary(loadedBank, session.answers).undiagnosed }} {{ summary(loadedBank, session.answers).undiagnosed === 1 ? 'respuesta quedó' : 'respuestas quedaron' }} sin diagnóstico claro.</p>
@@ -67,7 +67,7 @@ import { PracticeSessionService } from './practice-session.service';
               }
             </section>
             <div class="actions">
-              <ion-button fill="outline" (click)="clearProgress()">Borrar mi progreso</ion-button>
+              <ion-button fill="outline" routerLink="/practicar/progreso">Ver mi progreso</ion-button>
               <ion-button routerLink="/practicar">Volver a los temas</ion-button>
             </div>
           }
@@ -85,7 +85,6 @@ export class ResultPage {
   protected readonly session = inject(PracticeSessionService);
   private readonly artifacts = inject(ArtifactsService);
   private readonly questions = inject(QuestionBankService);
-  private readonly progress = inject(ProgressService);
   private readonly router = inject(Router);
   protected readonly bank = signal<Bank | null>(null);
   protected readonly catalog = signal<Catalog | null>(null);
@@ -137,7 +136,4 @@ export class ResultPage {
       .filter(({ question }) => bank.questions.some((candidate) => candidate.id === question.id));
   }
 
-  protected clearProgress(): void {
-    this.progress.clear();
-  }
 }

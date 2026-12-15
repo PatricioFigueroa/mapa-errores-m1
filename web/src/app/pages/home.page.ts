@@ -36,6 +36,10 @@ import { MathTextComponent } from '../shared/math-text.component';
             <ion-card-content>Para profesores: explora qué errores podrían explicar cada distractor.</ion-card-content>
           </ion-card>
         </div>
+        <nav class="actions" aria-label="Más herramientas">
+          <a routerLink="/practicar/progreso">Mi progreso</a>
+          <a routerLink="/validar">Etiquetado docente</a>
+        </nav>
         @if (question(); as q) {
           <ion-card class="panel">
             <h2>Pregunta de ejemplo</h2>
@@ -57,7 +61,7 @@ import { MathTextComponent } from '../shared/math-text.component';
                   <p><strong>Correcto.</strong></p>
                 } @else {
                   <p><strong>Incorrecto.</strong>
-                    @if (errorName(); as name) { {{ errorSource() === 'gold' ? 'Error que lleva a esta alternativa' : 'Posible error (hipótesis del modelo)' }}: {{ name }}. } @else { Ningún error del catálogo explica bien esta alternativa. }
+                    @if (errorName(); as name) { {{ errorSource() === 'gold' ? 'Error aplicado por la plantilla' : 'Posible error (hipótesis del modelo)' }}: {{ name }}. } @else { Esta alternativa no tiene una etiqueta del catálogo. }
                   </p>
                 }
                 @if (q.solution) { <p><app-math-text [text]="q.solution" /></p> }

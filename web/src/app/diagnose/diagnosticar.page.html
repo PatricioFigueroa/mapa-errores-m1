@@ -21,6 +21,7 @@
         <li>Carga el modelo.</li>
         <li>Diagnostica.</li>
       </ol>
+      <p><a routerLink="/validar">Registrar juicios docentes antes de consultar predicciones</a></p>
     </section>
 
     @if (api.baseUrl) {
@@ -104,7 +105,7 @@
     @if (results().length) {
       <section class="page-section" aria-labelledby="diagnosis-title">
         <h2 id="diagnosis-title">Hipótesis por alternativa</h2>
-        <p>Revisa cada hipótesis. Los puntajes muestran la similitud con el error conceptual en una escala de −1 a 1.</p>
+        <p>Estas hipótesis son predicciones del modelo. Cada sugerencia alcanza el umbral provisional de similitud. El puntaje va de −1 a 1 y expresa similitud.</p>
         @for (result of results(); track result.letter) {
           <ion-card class="panel" [attr.data-distractor]="result.letter">
             <h3 class="distractor-heading"><span class="letter-badge" aria-hidden="true">{{ result.letter }}</span> Alternativa {{ result.letter }}</h3>

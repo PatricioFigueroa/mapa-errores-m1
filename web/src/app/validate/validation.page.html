@@ -1,0 +1,141 @@
+<ion-header><ion-toolbar><ion-title>Etiquetado docente</ion-title></ion-toolbar></ion-header>
+<ion-content>
+  <main class="page-shell">
+    <header class="page-intro">
+      <p><a routerLink="/">Volver al inicio</a></p>
+      <h1>Etiquetado docente</h1>
+      <p>Registra tu juicio sobre cada distractor antes de consultar las predicciones. Aquí solo se muestra el catálogo, en orden alfabético.</p>
+      <p>Usa preguntas propias o autorizadas y excluye datos personales del texto. La revisión se guarda en este navegador hasta que la borres. Puedes trabajar sin conexión después de que la aplicación se haya guardado en el dispositivo.</p>
+    </header>
+
+    @if (reviewing(); as question) {
+      <ion-card class="panel">
+        <h2>Revisa las alternativas</h2>
+        <p><app-math-text [text]="question.stem" /></p>
+        <p><strong>Correcta {{ question.answer }}</strong> · <app-math-text [text]="question.options[question.answer]" /></p>
+        <div class="actions">
+          <ion-button fill="outline" (click)="edit()" [disabled]="saving()">Editar pregunta y reiniciar juicios</ion-button>
+        </div>
+      </ion-card>
+
+      @if (catalogState() === 'ready') {
+        <section class="page-section" aria-labelledby="judgments-heading">
+          <h2 id="judgments-heading">Juicio por distractor</h2>
+          <p>Elige «Ambiguo» si varias explicaciones incompatibles son igualmente plausibles o faltan pistas para decidir. Usa «Fuera del catálogo» si puedes explicar el distractor y el catálogo no tiene una entrada adecuada.</p>
+          <label class="field search-field">
+            <span>Buscar en el catálogo</span>
+            <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" placeholder="Nombre, tema o código" />
+          </label>
+          @for (letter of distractors(); track letter) {
+            <ion-card class="panel">
+              <h3>Alternativa {{ letter }}</h3>
+              <p class="preview"><app-math-text [text]="question.options[letter]" /></p>
+              <label class="field">
+                <span>Juicio para {{ letter }}</span>
+                <select [(ngModel)]="judgments[letter].category">
+                  <option value="">Selecciona un juicio</option>
+                  <option value="catalog">Error del catálogo</option>
+                  <option value="ambiguous">Ambiguo</option>
+                  <option value="out_of_catalog">Fuera del catálogo</option>
+                </select>
+              </label>
+              @if (judgments[letter].category === 'catalog') {
+                @let choices = catalogChoices(judgments[letter]);
+                <label class="field">
+                  <span>Error principal para {{ letter }}</span>
+                  <select [(ngModel)]="judgments[letter].primary">
+                    <option value="">Selecciona un error</option>
+                    @for (item of choices; track item.id) {
+                      <option [value]="item.id">{{ item.name }} ({{ item.id }})</option>
+                    }
+                  </select>
+                </label>
+                @if (descriptions().get(judgments[letter].primary); as description) {
+                  <p><app-math-text [text]="description" /></p>
+                }
+                <label class="field">
+                  <span>Segundo error para {{ letter }} (opcional)</span>
+                  <select [(ngModel)]="judgments[letter].secondary">
+                    <option value="">Sin segundo error</option>
+                    @for (item of choices; track item.id) {
+                      <option [value]="item.id">{{ item.name }} ({{ item.id }})</option>
+                    }
+                  </select>
+                </label>
+                @if (descriptions().get(judgments[letter].secondary); as description) {
+                  <p><app-math-text [text]="description" /></p>
+                }
+                @if (!choices.length) {
+                  <p class="notice">No hay coincidencias. Cambia la búsqueda para ver otras entradas del catálogo.</p>
+                }
+              }
+            </ion-card>
+          }
+          <div class="actions">
+            <ion-button (click)="save(question)" [disabled]="saving()">Guardar revisión</ion-button>
+          </div>
+        </section>
+      } @else if (catalogState() === 'unavailable') {
+        <p class="notice notice-error" role="alert">No se pudo abrir el catálogo. Intenta cargarlo de nuevo.</p>
+        <div class="actions"><ion-button fill="outline" (click)="loadCatalog()">Cargar catálogo</ion-button></div>
+      } @else {
+        <p role="status">Cargando el catálogo…</p>
+      }
+    } @else {
+      <ion-card class="panel">
+        <h2>Ingresa una pregunta</h2>
+        <p>Puedes escribir fórmulas entre <code>$…$</code>.</p>
+        <label class="field">
+          <span>Enunciado</span>
+          <textarea rows="4" maxlength="4000" [(ngModel)]="stem"></textarea>
+        </label>
+        <div class="card-grid">
+          @for (letter of letters; track letter) {
+            <label class="field">
+              <span>Alternativa {{ letter }}</span>
+              <input type="text" maxlength="1000" [(ngModel)]="options[letter]" />
+            </label>
+          }
+        </div>
+        <label class="field">
+          <span>Alternativa correcta</span>
+          <select [(ngModel)]="answer">
+            <option value="">Selecciona la correcta</option>
+            @for (letter of letters; track letter) { <option [value]="letter">{{ letter }}</option> }
+          </select>
+        </label>
+        <div class="actions"><ion-button (click)="review()">Continuar a los juicios</ion-button></div>
+      </ion-card>
+    }
+    <div aria-live="polite">
+      @if (error()) { <p class="notice notice-error">{{ error() }}</p> }
+      @if (status()) { <p class="notice">{{ status() }}</p> }
+    </div>
+
+    <section class="page-section" aria-labelledby="saved-heading">
+      <h2 id="saved-heading">Revisiones guardadas ({{ saved().length }})</h2>
+      @if (saved().length) {
+        <p>La descarga JSON incluye los enunciados, las alternativas, la clave y los juicios. Revísala antes de compartirla.</p>
+        <div class="actions"><ion-button fill="outline" (click)="download()">Descargar etiquetas JSON</ion-button></div>
+        <ul class="saved-list">
+          @for (question of saved(); track question.id) {
+            <li>
+              <p><app-math-text [text]="question.stem" /></p>
+              <div class="actions">
+                @if (pendingRemoval() === question.id) {
+                  <p>¿Eliminar esta revisión?</p>
+                  <ion-button fill="outline" (click)="pendingRemoval.set('')">Cancelar</ion-button>
+                  <ion-button (click)="remove(question.id)">Sí, eliminar</ion-button>
+                } @else {
+                  <ion-button fill="outline" (click)="pendingRemoval.set(question.id)">Eliminar revisión</ion-button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>Aún no has guardado ninguna revisión.</p>
+      }
+    </section>
+  </main>
+</ion-content>

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { ArtifactsService } from '../core/artifacts.service';
 import { ApiService } from '../core/api.service';
 import { Catalog, Manifest, OptionLetter } from '../core/contracts';
@@ -18,6 +19,7 @@ async function setup() {
   const embedder = { status: () => 'ready', progress: () => 1, load: vi.fn(async () => undefined), embed: vi.fn(async (texts: string[]) => texts.map((_, i) => vectors[i % 3])) };
   const api = { baseUrl: '', structure: vi.fn(), reinforce: vi.fn(async () => { throw new Error('offline'); }) };
   TestBed.configureTestingModule({ providers: [
+    provideRouter([]),
     { provide: ArtifactsService, useValue: { loadCatalog: async () => catalog, loadManifest: async () => manifest } },
     { provide: EmbedderService, useValue: embedder },
     { provide: ApiService, useValue: api },
@@ -106,11 +108,12 @@ describe('teacher diagnosis', () => {
     const cards = root.querySelectorAll('[data-distractor]');
     const scores = cards[0].querySelectorAll('meter');
     expect(cards[0].querySelector('.math-preview .katex')).toBeTruthy();
-    expect(scores).toHaveLength(3);
+    expect(scores).toHaveLength(2);
     expect(scores[0].value).toBeCloseTo(0.8);
     expect(scores[0].getAttribute('aria-label')).toBe('Similitud');
-    expect(scores[2].min).toBe(-1);
-    expect(scores[2].value).toBeCloseTo(-0.3);
+    expect(scores[0].min).toBe(-1);
+    expect(scores[1].value).toBeCloseTo(0.5);
+    expect(cards[0].textContent).not.toContain('Error tres');
     expect(cards[1].querySelector('.notice')?.textContent).toBe('Sin diagnóstico claro');
     expect(cards[1].querySelector('meter')).toBeNull();
   });
@@ -166,7 +169,7 @@ describe('teacher diagnosis', () => {
       expect(Object.keys(tag).sort()).toEqual(['error', 'score', 'source']);
       expect(tag.error).toMatch(/^E[0-9]{3}$/);
       expect(typeof tag.score).toBe('number');
-      expect(tag.score).toBeGreaterThanOrEqual(-1); expect(tag.score).toBeLessThanOrEqual(1);
+      expect(tag.score).toBeGreaterThanOrEqual(manifest.threshold); expect(tag.score).toBeLessThanOrEqual(1);
       expect(tag.source).toBe('model');
       }
     }

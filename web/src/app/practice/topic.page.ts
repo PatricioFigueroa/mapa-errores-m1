@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { QuestionBankService } from '../core/question-bank.service';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { IonButton } from '@ionic/angular/ion-button';
 import { IonCard } from '@ionic/angular/ion-card';
 import { IonContent } from '@ionic/angular/ion-content';
@@ -13,12 +13,13 @@ import { PracticeSessionService } from './practice-session.service';
 
 @Component({
   selector: 'app-practice-topics',
-  imports: [IonButton, IonCard, IonContent, IonHeader, IonTitle, IonToolbar],
+  imports: [IonButton, IonCard, IonContent, IonHeader, IonTitle, IonToolbar, RouterLink],
   template: `
     <ion-header><ion-toolbar><ion-title>Practicar</ion-title></ion-toolbar></ion-header>
     <ion-content>
       <main class="page-shell">
         <h1>Elige un tema</h1>
+        <div class="actions"><ion-button fill="outline" routerLink="/practicar/progreso">Mi progreso</ion-button></div>
         @if (bank(); as loaded) {
           <ion-card class="panel">
             <ion-button expand="block" (click)="start(loaded, null)">Todos los temas ({{ loaded.questions.length }})</ion-button>
