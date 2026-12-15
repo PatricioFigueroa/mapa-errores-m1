@@ -2,7 +2,7 @@
 
 Especificación: [diseno.md](diseno.md). Este documento reparte el trabajo en paquetes que pueden ejecutar modelos distintos (Claude, Codex u otros) sin pisarse. Cada paquete toca solo sus carpetas y termina en algo comprobable.
 
-El paso a paso con comandos, resultados esperados y fuentes está en [hoja-de-ruta.md](hoja-de-ruta.md). Agrega un paquete que esta tabla no tenía: **L1**, la herramienta local de etiquetado (fase 6.2).
+El paso a paso con comandos, resultados esperados y fuentes está en [hoja-de-ruta.md](hoja-de-ruta.md).
 
 ## Cómo se trabaja
 
@@ -36,6 +36,7 @@ Tamaño: S = una sesión, M = dos o tres, L = una semana de tardes.
 | W2 | Cara estudiante: selección de tema, cuestionario, mapa de errores (diseño 5.4), práctica dirigida, progreso en el dispositivo | `web/` | W1 | L | Test de la agregación con casos conocidos; recorrido completo con fixtures |
 | W3 | Cara profesor: formulario con vista previa, recuperador en Web Worker con `transformers.js`, abstención, conteos, descarga de la pregunta | `web/` | W1 | L | Con el modelo base sin afinar, la página ordena los 6 errores del fixture sin servidor |
 | W4 | PWA: instalación, caché del modelo, uso sin conexión, tiempos de carga medidos | `web/` | W2, W3 | M | Segunda visita sin red funciona; tiempos anotados en `docs/results/` |
+| L1 | Etiquetado docente local y ciego a predicciones | `web/` | W3, W4 | M | Una pregunta propia tiene tres juicios explícitos y una descarga JSON sin identidades ni conteos |
 | S1 | Servidor Express: `/api/structure` y `/api/reinforce`, límites, validación de esquema, proveedor simulado en tests | `server/` | C0 | M | Tests pasan sin red; con la cuota agotada responde `429` |
 | I1 | Integración: artefactos reales en la web, respaldo sin servidor, despliegue, README en inglés, ficha del modelo | todo | P5, W4, S1, D2 | L | Un tercero reproduce la evaluación en 30 minutos; demo pública arriba |
 
@@ -47,7 +48,7 @@ Tres pistas avanzan en paralelo desde el primer día: **ML** (P1, P2, P4, P5), *
 |---|---|---|
 | H1 | Cuenta de Kaggle, aceptar las reglas de la competencia Eedi, token en `~/.kaggle/kaggle.json` | P1 |
 | H2 | Hecho como borrador: un modelo de lenguaje redactó el catálogo de 74 errores y la pauta; sin autoría humana ni revisión docente | P4 |
-| H3 | Fuera del alcance: no hay etiquetado docente ni segundo docente (D5); se usan etiquetas plata de modelos | P4 |
+| H3 | Pendiente: recoger juicios docentes independientes y medir acuerdo (D5). La evaluación histórica usa etiquetas plata de modelos. | P4 |
 | H4 | Hecho como borrador: las actividades de refuerzo las redactó un modelo; sin revisión docente | I1 |
 | H5 | Resuelto: D1 a D6 cerradas en `diseno.md` | P3, I1 |
 | H6 | Fuera del alcance: la demo vive en GitHub Pages y no se integra con matematicas.cl | — |
@@ -75,11 +76,12 @@ Un modelo puede proponer borradores para H2 y H4. No puede cerrarlos ni inventar
 | P1 | hecho | main | Codex gpt-6-sol + Fable/Opus | afinado real: MAP@25 0,213 en partición 0 |
 | P2 | hecho (7 corridas, no 15) | main | Opus | MAP@25 0,208 ± 0,008; ver docs/results/ |
 | P3 | hecho | main | Opus + Codex gpt-6.2-sol | 138 preguntas en la partición versionada (42 de desarrollo, 96 de prueba). Los conteos de LaTeX y del verificador corresponden a una ejecución local con las guías. Véase `.claude/skills/verify-items/SKILL.md`. Montaje con mcpfs pendiente. |
-| P4 | en desarrollo | main | Codex + Opus 5.5 | Comparación Eedi con fold reservado, catálogo completo y lista natural. v0 vio los candidatos agrupados por área. Buscador afinado 9,3 %, selector 23,2 % (+13,9 puntos); véase [el informe](results/eedi-e2e.md). Pendientes las etiquetas docentes y la evaluación reservada en español. |
+| P4 | protocolo de umbrales implementado | main | Codex + Opus 5.5 | La [evaluación de umbrales](results/threshold-evaluation.md) separa calibración y prueba por preguntas y conserva el umbral provisional. Existe una [evaluación reservada en español con plata](results/es-plata.md). Falta evaluar con juicios docentes. |
 | P5 | integrado | main | Codex | Proyecto uv independiente en `ml/export/`. Desde allí, `uv run --locked python ../scripts/export_artifacts.py …`, `uv run --locked python ../scripts/check_export_parity.py …` y `uv run --locked pytest`. Angular sirve el export seleccionado con `ARTIFACTS_DIR`. Véase el [plan P5](planes/2026-12-07-p5.md). |
 | W1 | hecho | main | Sonnet | visto en navegador |
-| W2 | fusionado; CI en verde | main | Codex gpt-6-luna | lint, tests y build pasan en CI; falta el recorrido completo en navegador |
-| W3 | fusionado; CI en verde | main | Codex gpt-6-sol | lint, tests y build pasan en CI; modelo real en navegador sin probar |
+| W2 | ampliado | main | Codex | Historial local por categoría con selecciones y preguntas que ofrecían el error. Las respuestas antiguas quedan fuera del denominador. |
+| W3 | ampliado | main | Codex | Abstención por candidato en el modelo local. El umbral se aplica de forma inclusiva a cada sugerencia. |
 | W4 | hecho | main | Codex + Claude | PWA de producción con bundle inicial de 482,74 kB. En el sitio publicado, Chrome con perfil limpio completó práctica y diagnóstico con red y sin red, también con emulación de iPhone 13 (`web/scripts/check-live-mobile-offline.mjs`). Pendiente la prueba en un teléfono físico. |
+| L1 | implementado | main | Codex | Local teacher judgments and anonymous JSON export. Independent labels and agreement remain unmeasured. |
 | S1 | hecho | main | Codex gpt-6-luna + Fable | 17 casos de prueba. Prueba local con `npm run smoke` y un proveedor configurado, como Ollama. |
 | I1 | demo pública desplegada | main | Codex + Claude | Variante `eedi` (CC BY-NC 4.0) en https://patriciofigueroa.github.io/mapa-errores-m1/ con pesos en Git LFS. La práctica se genera con 25 plantillas aleatorias que aplican errores del catálogo; ninguna persona es autora de las preguntas. El CI reproduce todo lo que no necesita datos de Eedi ni datos privados; [guía de reproducción](REPRODUCE.md). La prueba de un tercero en 30 minutos no se ha hecho. |

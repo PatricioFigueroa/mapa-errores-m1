@@ -10,8 +10,8 @@ Leyenda. **[Decidido]** indica una decisión del proyecto. **[Propuesta]** indic
 
 Una demo técnica de una herramienta web que propone explicaciones para las respuestas incorrectas en preguntas de alternativas de matemática. Tiene dos caras **[Decidido]**.
 
-- **Cara estudiante (principal).** El estudiante elige un tema y responde preguntas generadas en el navegador a partir de plantillas con valores al azar. Recibe un *mapa de errores* con posibles errores conceptuales y práctica dirigida.
-- **Cara profesor.** El profesor ingresa una pregunta con sus alternativas y marca la correcta. El recuperador muestra posibles errores conceptuales por distractor.
+- **Cara estudiante (principal).** El estudiante elige un tema y responde preguntas generadas en el navegador a partir de plantillas con valores al azar. Recibe un *mapa de errores* con posibles errores conceptuales, práctica dirigida y un historial por categoría en el dispositivo.
+- **Cara profesor.** El profesor ingresa una pregunta con sus alternativas y marca la correcta. El recuperador muestra posibles errores conceptuales por distractor. Una vista de etiquetado docente permite recoger juicios independientes antes de consultar predicciones.
 
 No es un chatbot ni resuelve ejercicios. No es un agente ni usa base de datos vectorial: el catálogo tiene unas 100 entradas y se compara en memoria.
 
@@ -122,11 +122,13 @@ passage: {name}
 ```
 El distractor va primero para que un enunciado largo, al truncarse, no lo elimine.
 
-Puntaje: similitud coseno. **Abstención**: si el mejor puntaje queda bajo `threshold`, la respuesta es "sin diagnóstico claro". El umbral de la demo es provisional.
+Puntaje: similitud coseno. **Abstención.** Cada candidato mostrado debe alcanzar `threshold`. Se muestran hasta tres candidatos por distractor, en orden de similitud. Si ninguno alcanza el umbral se muestra «Sin diagnóstico claro». El umbral 0,32 de la demo es provisional.
 
 ### 5.4 Mapa de errores (cara estudiante)
 
 Para cada respuesta incorrecta se toman las etiquetas de ese distractor (hasta 3), con peso 1, 0,5 y 0,25 según su posición. Se suma por error. Un error respaldado por dos o más preguntas distintas se muestra como **patrón**. Con una sola se muestra como **posible**. Para cada patrón se ofrecen otras preguntas de práctica etiquetadas con ese error y su `activity`. La evaluación con estudiantes queda fuera del alcance de la demo.
+
+**Historial por categoría.** En las últimas 50 prácticas terminadas, el numerador cuenta las respuestas que eligieron un distractor etiquetado con el error. El denominador cuenta las preguntas respondidas que ofrecían un distractor con ese error e incluye aciertos y otros distractores elegidos. Se cuenta cada pregunta una vez por categoría en cada práctica. La aplicación guarda para cada respuesta la corrección y las etiquetas ofrecidas y elegidas en ese momento, porque la plantilla puede reordenar las letras al volver a generar sus alternativas. Las respuestas guardadas por versiones anteriores siguen almacenadas y se muestran aparte como excluidas de este resumen.
 
 ### 5.5 Cara profesor
 
@@ -136,6 +138,10 @@ Para cada respuesta incorrecta se toman las etiquetas de ese distractor (hasta 3
 4. Opcional: ingresa cuántos estudiantes marcaron cada distractor; eso solo ordena la pantalla, no entra al modelo.
 5. Opcional: pide un ejercicio de refuerzo al LLM; si no hay cuota, ve la `activity` del catálogo.
 6. Puede descargar la pregunta en el formato de `bank.json` para proponerla al banco. No hay escritura en servidor.
+
+**Etiquetado independiente (`/validar`).** El profesor escribe una pregunta propia o autorizada con cuatro alternativas y una correcta. Para cada distractor elige uno o dos errores del catálogo, «Ambiguo» o «Fuera del catálogo». La vista muestra el catálogo en orden alfabético y permite buscar sin usar el modelo. La PWA almacena el catálogo al instalarse para habilitar el etiquetado sin conexión. Cada revisión queda en el navegador hasta que se elimina o se descarga.
+
+El archivo de descarga usa `version: 1`, `source: "teacher"` y un arreglo `questions`. Cada pregunta incluye `id`, `stem`, `options`, `answer` y `labels` con los tres distractores. Cada juicio incluye `category` (`catalog`, `ambiguous` u `out_of_catalog`) y `errors` (uno o dos códigos para `catalog`, vacío en los otros casos). El ID de pregunta se deriva del SHA-256 del enunciado, las opciones y la clave para vincular revisiones independientes del mismo ítem. Se conserva el texto de la pregunta y se excluyen campos de identidad, conteos y predicciones. Véase el [protocolo de evaluación de umbrales](results/threshold-evaluation.md).
 
 ### 5.6 `server/`
 
@@ -148,7 +154,7 @@ Clave de Groq propia del proyecto en variable de entorno; modelo por defecto `op
 
 ### 5.7 Privacidad
 
-Sin cuentas. Las respuestas del estudiante y los conteos del profesor no salen del dispositivo (`localStorage` o IndexedDB). La aplicación no envía eventos de respuestas a analítica.
+Sin cuentas. Las respuestas del estudiante, los conteos del profesor y los juicios docentes permanecen en el dispositivo (`localStorage` o IndexedDB). La descarga manual de juicios incluye el texto ingresado y queda bajo el control del docente. La aplicación no envía eventos de respuestas a analítica.
 
 ## 6. Modelo y evaluación
 
@@ -156,9 +162,9 @@ Sin cuentas. Las respuestas del estudiante y los conteos del profesor no salen d
 
 **Inglés (Eedi).** Partición por pregunta: un mismo enunciado nunca queda en dos particiones. Resultados separados para errores vistos y no vistos en entrenamiento. Líneas base: frecuencia de etiqueta, BM25, e5 sin afinar, e5 afinado. Tres semillas. Métrica principal MAP@25.
 
-**Español (guías generadas por Claude).** La [evaluación reservada con etiquetas de plata](results/es-plata.md) compara la primera sugerencia del recuperador con el consenso de modelos. El afinado con Eedi coincidió con ese consenso en el 23 % de 66 distractores reservados. El selector del informe es un experimento aparte. La demo usa el recuperador en el navegador. El acierto frente a docentes y la cobertura en el punto de operación propuesto siguen sin medirse (D4).
+**Español (guías generadas por Claude).** La [evaluación reservada con etiquetas de plata](results/es-plata.md) compara la primera sugerencia del recuperador con el consenso de modelos. El afinado con Eedi coincidió con ese consenso en el 23 % de 66 distractores reservados. El selector del informe es un experimento aparte. La demo usa el recuperador en el navegador. El acierto frente a docentes sigue sin medirse. El [protocolo de umbrales](results/threshold-evaluation.md) separa la cobertura de la precisión y las preguntas de calibración de las reservadas.
 
-**Protocolo original de etiquetas de oro (histórico).** Quedó sin ejecutar al excluir el etiquetado docente de esta versión (D5). Los tamaños siguientes correspondían al plan inicial.
+**Protocolo original de etiquetas de oro (histórico).** Aún falta ejecutar un estudio docente (D5). Los tamaños siguientes correspondían al plan inicial.
 
 - Alcance de la versión 1: los siete temas de las guías.
 - El plan preveía redactar un catálogo de 60 a 100 errores a partir del temario, la literatura y 20 preguntas de desarrollo (dos o tres por guía).
@@ -207,8 +213,8 @@ README, primera pantalla: una frase, GIF de la cara estudiante, enlace a la demo
 | D1 | **Resuelta (2026-12-12).** Claude generó las preguntas originales de las guías a pedido del responsable del proyecto (sesiones del 2026-09-15, 2026-11-13 y 2026-11-14), con la instrucción explícita de usar la prueba oficial PAES M1 solo como referencia de estilo. Las coincidencias detectadas correspondieron a frases genéricas. Las guías son publicables. Las preguntas reservadas quedan inéditas para preservar la evaluación en español. |
 | D2 | **Resuelta.** GitHub Pages sirve los pesos afinados con Eedi desde Git LFS, con atribución a Eedi, licencia CC BY-NC 4.0 y sin publicidad. |
 | D3 | **Resuelta.** Los ítems oficiales de DEMRE llevan la indicación *Derechos reservados* y quedan excluidos. Esta versión no requiere solicitar autorización a DEMRE. |
-| D4 | **Resuelta.** La demo no alcanzó la meta de utilidad docente del 60 % top-1. La primera sugerencia del recuperador afinado coincidió con las [etiquetas de plata](results/es-plata.md) en el 23 % de 66 distractores reservados. Quedan sin medir el acierto frente a etiquetas docentes y la cobertura en el punto de operación propuesto. |
-| D5 | **Fuera de alcance.** El etiquetado docente y la incorporación de un segundo docente etiquetador quedan fuera de esta versión. |
+| D4 | **Resuelta para la publicación como demo.** La primera sugerencia del recuperador afinado coincidió con las [etiquetas de plata](results/es-plata.md) en el 23 % de 66 distractores reservados, por debajo de la meta del 60 % top-1. Falta medir la precisión y la cobertura sobre juicios docentes. |
+| D5 | **Recolección implementada.** El flujo local de etiquetado puede reunir juicios independientes sin mostrar predicciones. Quedan pendientes la recolección, la verificación de acuerdo entre docentes y la evaluación sobre etiquetas humanas. |
 | D6 | **Resuelta.** El repositorio conserva el nombre `mapa-errores-m1` y el código se escribe en inglés. |
 
 ## 10. Lo que queda a quien construye

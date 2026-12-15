@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chromium, devices } from 'playwright-core';
 
-const baseUrl = 'https://patriciofigueroa.github.io/mapa-errores-m1/';
+const baseUrl = (process.env.MAPA_DEMO_URL ?? 'https://patriciofigueroa.github.io/mapa-errores-m1/').replace(/\/?$/, '/');
 const mobile = devices['iPhone 13'];
 assert.ok(mobile, 'Playwright device profile "iPhone 13" is unavailable');
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-gpu'] });
+const executablePath = process.env.MAPA_CHROMIUM_PATH;
+const browser = await chromium.launch({
+  ...(executablePath ? { executablePath } : { channel: 'chrome' }),
+  args: ['--disable-gpu'],
+});
 const context = await browser.newContext({ ...mobile });
 const page = await context.newPage();
 page.setDefaultTimeout(20_000);
@@ -29,7 +34,45 @@ async function practice() {
   assert.equal(answered, 5, 'Practice should contain five questions');
   await page.waitForURL('**/practicar/resultado', { timeout: 20_000 });
   await page.getByRole('heading', { name: 'Revisión de respuestas' }).waitFor();
-  return 'five questions completed; result screen loaded';
+  await page.getByRole('button', { name: 'Ver mi progreso', exact: true }).click();
+  await page.waitForURL('**/practicar/progreso');
+  await page.getByRole('heading', { name: 'Por error conceptual' }).waitFor();
+  const answeredTotal = Number(await page.locator('.summary dd').first().innerText());
+  assert.ok(answeredTotal >= answered, 'Progress should include the completed quiz');
+  return 'five questions completed; result and progress screens loaded';
+}
+
+async function labelWithoutNetwork() {
+  await page.goto(`${baseUrl}validar`, { waitUntil: 'load' });
+  await page.getByLabel('Enunciado', { exact: true }).fill('¿Cuánto es $2+2$?');
+  for (const [letter, value] of Object.entries({ A: '$4$', B: '$2$', C: '$8$', D: '$6$' })) {
+    await page.getByLabel(`Alternativa ${letter}`, { exact: true }).fill(value);
+  }
+  await page.getByLabel('Alternativa correcta', { exact: true }).selectOption('A');
+  await page.getByRole('button', { name: 'Continuar a los juicios' }).click();
+  await page.getByLabel('Juicio para B').selectOption('catalog');
+  const entry = page.getByLabel('Error principal para B');
+  const id = (await entry.locator('option').nth(1).getAttribute('value')) ?? '';
+  assert.ok(id, 'Offline catalogue should furnish at least one label');
+  await entry.selectOption(id);
+  await page.getByLabel('Juicio para C').selectOption('ambiguous');
+  await page.getByLabel('Juicio para D').selectOption('out_of_catalog');
+  await page.getByRole('button', { name: 'Guardar revisión', exact: true }).click();
+  await page.getByText('Revisión guardada en este navegador.', { exact: true }).waitFor();
+
+  await page.reload({ waitUntil: 'load' });
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar etiquetas JSON' }).click();
+  const file = await downloadPromise;
+  const data = JSON.parse(await readFile(await file.path(), 'utf8'));
+  assert.equal(data.source, 'teacher');
+  assert.equal(data.questions.length, 1);
+  assert.deepEqual(data.questions[0].labels, {
+    B: { category: 'catalog', errors: [id] },
+    C: { category: 'ambiguous', errors: [] },
+    D: { category: 'out_of_catalog', errors: [] },
+  });
+  return 'three judgments saved and exported after an offline reload';
 }
 
 async function diagnose() {
@@ -56,6 +99,9 @@ try {
   });
   console.log('Service worker controls the mobile context');
 
+  await context.setOffline(true);
+  console.log('Offline independent teacher labels:', await labelWithoutNetwork());
+  await context.setOffline(false);
   console.log('Online practice:', await practice());
   console.log('Online teacher flow:', await diagnose());
 
